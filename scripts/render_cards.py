@@ -43,7 +43,6 @@ TILES = [  # (file, label, colour key, big text, italic word, blurb)
     ("build", "BUILD", "studio", "2", "systems", "UAV Detection Engine and the Cloud E-Learning Hub, both shipped."),
 ]
 FOOTER_LINKS = [("portfolio", "https://thinhphatho.pages.dev/"),
-                ("github", "https://github.com/miyxotkem"),
                 ("facebook", "https://www.facebook.com/miyxotkem.ne"),
                 ("instagram", "https://www.instagram.com/fettuccinecarbonaraghhh"),
                 ("resume", "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"),
@@ -232,7 +231,7 @@ KIND_WORD = {"commit": "commit", "pr": "pull request", "review": "review",
 
 
 def status_row(data, h):
-    """The hero's last line: the latest contribution of any kind, and the streak."""
+    """The hero's last line: the latest contribution of any kind."""
     y = h - GAP - 34
     b = [f'<rect class="i"{at(.9)} x="48" y="{y-30}" width="{W-96}" height="1" fill="{RULE}"/>']
     latest = data.get("latest")
@@ -252,11 +251,6 @@ def status_row(data, h):
                  f'<tspan fill="{INK_SOFT}">last {what} {escape(when)} in </tspan>'
                  f'<tspan font-family="{MONO}" font-size="13" fill="{INK}">{escape(where)}</tspan></text>')
         label = f"Last {what} {when} in {where}."
-    cur = data["stats"]["current_streak"]
-    if cur:
-        b.append(f'<text class="u"{at(1.1)} x="{W-48}" y="{y}" text-anchor="end" font-family="{MONO}" font-size="12" '
-                 f'letter-spacing="1.5" fill="{ACCENT}">{cur}-DAY STREAK</text>')
-        label += f" {cur}-day streak."
     return b, label
 
 
