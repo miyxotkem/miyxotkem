@@ -2,11 +2,11 @@
 <div align="center">
 <a href="https://thinhphatho.pages.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/hero-dark.svg?v=e91b118d" /><img src="./cards/hero.svg?v=f1348bdc" width="100%" alt="Thinh Phat Ho. Software engineering @ uit." /></picture></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/paper-dark.svg?v=86c1852c" /><img src="./cards/paper.svg?v=86c1852c" width="33.333%" alt="PAPER: ISWTA 2026" /></picture><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/research-dark.svg?v=5eb80477" /><img src="./cards/research.svg?v=5eb80477" width="33.333%" alt="RESEARCH: UAV detection" /></picture><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/build-dark.svg?v=cf89c5d1" /><img src="./cards/build.svg?v=34ecbe8f" width="33.333%" alt="BUILD: 2 systems" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/heatmap-dark.svg?v=628e9060" /><img src="./cards/heatmap.svg?v=006a3ab9" width="100%" alt="Contribution graph for the year, January to December, in orange, with the year&#x27;s totals" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rise-dark.svg?v=07c29ae9" /><img src="./cards/rise.svg?v=6235ebb4" width="100%" alt="Contributions month by month, with the running total for the year" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/month-dark.svg?v=5e17111b" /><img src="./cards/month.svg?v=5c64f1d3" width="100%" alt="This month: contributions by day" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/week-dark.svg?v=319268a1" /><img src="./cards/week.svg?v=1797504d" width="100%" alt="When I work: contributions by weekday and hour of day" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/words-dark.svg?v=56525643" /><img src="./cards/words.svg?v=4885bc4a" width="100%" alt="Most used words in this month&#x27;s commit messages" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/heatmap-dark.svg?v=c171772a" /><img src="./cards/heatmap.svg?v=e3bb1a3e" width="100%" alt="Contribution graph for the year, January to December, in orange, with the year&#x27;s totals" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rise-dark.svg?v=58add9eb" /><img src="./cards/rise.svg?v=3d8b194a" width="100%" alt="Contributions month by month, with the running total for the year" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/month-dark.svg?v=95a7068d" /><img src="./cards/month.svg?v=6d5a6aec" width="100%" alt="This month: contributions by day" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/week-dark.svg?v=4cca46f3" /><img src="./cards/week.svg?v=b02ca8e6" width="100%" alt="When I work: contributions by weekday and hour of day" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/words-dark.svg?v=c5fa4867" /><img src="./cards/words.svg?v=a4c1860d" width="100%" alt="Most used words in this month&#x27;s commit messages" /></picture>
 </div>
 
 <p align="center">
