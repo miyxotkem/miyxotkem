@@ -6,7 +6,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rise-dark.svg?v=73c6068e" /><img src="./cards/rise.svg?v=2623299d" width="100%" alt="Contributions month by month, with the running total for the year" /></picture><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/month-dark.svg?v=186f9d5d" /><img src="./cards/month.svg?v=f1a93773" width="100%" alt="This month: contributions by day" /></picture><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/week-dark.svg?v=964458de" /><img src="./cards/week.svg?v=e669ccb1" width="100%" alt="When I work: contributions by weekday and hour of day" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/words-dark.svg?v=c837c6ca" /><img src="./cards/words.svg?v=7c66f831" width="100%" alt="Most used words in this month&#x27;s commit messages" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/words-dark.svg?v=43dd5d1a" /><img src="./cards/words.svg?v=d60d54df" width="100%" alt="Most used words in this month&#x27;s commit messages" /></picture>
 </div>
 
 <p align="center">
