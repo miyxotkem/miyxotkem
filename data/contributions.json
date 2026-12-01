@@ -1,6 +1,6 @@
 {
  "user": "miyxotkem",
- "updated": "2026-12-01 15:18 UTC",
+ "updated": "2026-12-01 16:18 UTC",
  "sample": false,
  "includes_private": true,
  "tz_offset": 7,
@@ -27,7 +27,7 @@
   52,
   84,
   113,
-  95,
+  94,
   53
  ],
  "month_hours": [
@@ -253,7 +253,7 @@
   "2026-03": 7,
   "2026-06": 10,
   "2026-01": 5,
-  "2025-12": 11,
+  "2025-12": 10,
   "2026-08": 2,
   "2026-09": 11
  },
@@ -281,7 +281,7 @@
    11,
    36,
    24,
-   7,
+   6,
    5
   ],
   [
@@ -442,14 +442,14 @@
   ]
  ],
  "stats": {
-  "total": 890,
+  "total": 889,
   "current_streak": 24,
   "longest_streak": 24,
   "best_day": {
    "date": "2026-11-28",
    "count": 54
   },
-  "active_days": 112,
+  "active_days": 111,
   "monthly": [
    {
     "month": "2026-01",
@@ -509,8 +509,8 @@
   },
   {
    "date": "2025-12-01",
-   "count": 1,
-   "level": 2
+   "count": 0,
+   "level": 0
   },
   {
    "date": "2025-12-02",

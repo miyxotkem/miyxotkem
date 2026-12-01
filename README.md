@@ -5,7 +5,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/heatmap-dark.svg?v=06664490" /><img src="./cards/heatmap.svg?v=7a14d72d" width="100%" alt="Contribution graph for the year, January to December, in orange, with the year&#x27;s totals" /></picture><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rise-dark.svg?v=27dee5af" /><img src="./cards/rise.svg?v=3eda6254" width="100%" alt="Contributions month by month, with the running total for the year" /></picture><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/month-dark.svg?v=d7c01ee2" /><img src="./cards/month.svg?v=f887834b" width="100%" alt="This month: contributions by day" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/week-dark.svg?v=fbc252fa" /><img src="./cards/week.svg?v=65ae26c6" width="100%" alt="When I work: contributions by weekday and hour of day" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/week-dark.svg?v=418f178f" /><img src="./cards/week.svg?v=ad39b220" width="100%" alt="When I work: contributions by weekday and hour of day" /></picture><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/words-dark.svg?v=97f69716" /><img src="./cards/words.svg?v=69f0726e" width="100%" alt="Most used words in this month&#x27;s commit messages" /></picture>
 </div>
 
