@@ -777,7 +777,7 @@ def climb_card(data):
 
     # Legend with month.counts and last-month comparison
     leg_items = []
-    cur_lx, cur_ly = float(rx), float(base + 38)
+    leg_rows = []
     for field, one, many in MONTH_KINDS:
         n = legend_counts.get(field, 0)
         if n <= 0:
@@ -792,9 +792,14 @@ def climb_card(data):
             comp_txt = f"{'↑ ' if up else ''}{pname} {p:,}"
             comp_col = BLUE if up else MUTED
         item_w = 14 + len(main_txt) * 5.6 + (6 + len(comp_txt) * 6.0 if comp_txt else 0) + 12
-        if cur_lx > rx and cur_lx + item_w > rx + rw + 4:
-            cur_lx = float(rx)
-            cur_ly += 18
+        leg_rows.append((field, main_txt, comp_txt, comp_col, item_w))
+    # Lay the legend out as a two-column grid so the second column lines up.
+    col0_w = max((r[4] for r in leg_rows[0::2]), default=0)
+    col1_w = max((r[4] for r in leg_rows[1::2]), default=0)
+    ncols = 2 if col0_w + col1_w <= rw + 4 else 1
+    for k, (field, main_txt, comp_txt, comp_col, item_w) in enumerate(leg_rows):
+        cur_lx = float(rx) + (col0_w if ncols == 2 and k % 2 else 0)
+        cur_ly = float(base + 38) + (k // ncols) * 18
         stroke = f' stroke="{MUTED}" stroke-width="0.8"' if field == "other" else ""
         leg_items.append(
             f'<rect x="{cur_lx:.1f}" y="{cur_ly - 8:.1f}" width="8" height="8" rx="1.5" '
@@ -804,7 +809,6 @@ def climb_card(data):
             + (f'<tspan font-family="{MONO}" font-size="10" fill="{comp_col}">  {escape(comp_txt)}</tspan>' if comp_txt else "")
             + '</text>'
         )
-        cur_lx += item_w
     if leg_items:
         b.append(f'<g class="u"{at(2.70)}>{"".join(leg_items)}</g>')
     else:
