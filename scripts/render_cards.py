@@ -202,10 +202,16 @@ def busiest_part(data):
     return max(PARTS, key=lambda p: sum(hours[h] for h in PARTS[p] if h < len(hours)) / len(PARTS[p]))
 
 
+COVER_H = 560  # same height as the orbit card
+
+
 def cover(data):
     """Editorial cover card with loading transition, headline stand-up, and floating collage."""
-    h = 650 + GAP
-    card_h = h - GAP
+    # Laid out on an 880 x 650 canvas, then shrunk to the orbit card's height
+    # so the cover doesn't dwarf the cards below it.
+    s_cov = COVER_H / 650
+    h = COVER_H + GAP
+    card_h = COVER_H
     dark = THEME == "dark"
     surface = "#282622" if dark else "#ffffff"
     surf_stroke = ' stroke="#3c3933" stroke-width="1"' if dark else ""
@@ -236,6 +242,7 @@ def cover(data):
         f'</defs>',
         card(W, h),
         '<g clip-path="url(#cov-clip)">',
+        f'<g transform="translate({W * (1 - s_cov) / 2:.2f} 0) scale({s_cov:.4f})">',
         # 1. Loader (0 - 1.0 s, fades out 1.0 - 1.45 s)
         '<g class="ld">',
         f'<text x="{W/2:.0f}" y="312" text-anchor="middle" font-family="{SERIF}" font-size="40" '
@@ -377,7 +384,7 @@ def cover(data):
                f'font-weight="600" font-size="13" letter-spacing="0.6" fill="{INK}">PORTFOLIO ↗</text>')
     b.append(f'<g transform="translate({(W - btn_w)/2:.1f} 594)"><g class="u"{at(3.40)}>'
              f'{pill(btn_w, btn_txt, r=17, h_px=btn_h)}</g></g>')
-    b.append("</g>")
+    b.append("</g></g>")
 
     label = (f"{FIRST} {LAST}, {TAGLINE}. {EYEBROW}. "
              f"{total_str} contributions, {streak}-day streak, mostly {part}.")
