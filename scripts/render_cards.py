@@ -609,6 +609,24 @@ def climb_card(data):
 
     b.append(f'<rect x="{lx}" y="{base}" width="{lw}" height="1" fill="{EMPTY}"/>')
     b.append(f'<g class="climb-months">{"".join(month_bars)}</g>')
+    peak_m_lbl = ""
+    if tot_m:
+        # Number on the tallest month, so the bars have a scale. The current
+        # month carries the running-total dot and label, so there the number
+        # goes inside the top of its (blue) bar instead of above it.
+        pi = mcounts.index(max_m)
+        p_top = base - (chart_h - 28)
+        p_txt = f"{max_m:,}"
+        p_x = lx + pi * slot + slot / 2
+        p_at = at(0.55 + pi * 0.07 + 0.3)
+        if pi == ref.month - 1:
+            fs = min(10.5, (bw - 2) / (len(p_txt) * 0.6))
+            peak_m_lbl = (f'<text class="i"{p_at} x="{p_x:.1f}" y="{p_top + 4 + fs:.1f}" text-anchor="middle" '
+                          f'font-family="{MONO}" font-size="{fs:.1f}" fill="{PAPER}">{p_txt}</text>')
+        else:
+            peak_m_lbl = (f'<text class="i"{p_at} x="{p_x:.1f}" y="{p_top - 6:.1f}" text-anchor="middle" '
+                          f'font-family="{MONO}" font-size="10.5" fill="{MUTED}" stroke="{PAPER}" '
+                          f'stroke-width="3" stroke-linejoin="round" paint-order="stroke">{p_txt}</text>')
     for i in range(12):
         col_l = BLUE if i == ref.month - 1 else MUTED
         op_l = ' opacity="0.45"' if i >= ref.month else ""
@@ -641,6 +659,7 @@ def climb_card(data):
         dot_delay = line_delay + 1.15
     else:
         dot_delay = 1.25
+    b.append(peak_m_lbl)  # after the line, so the line passes behind it
 
     ex, ey = pts[-1]
     b.append(
@@ -718,6 +737,7 @@ def climb_card(data):
 
     day_cols = []
     today_top = None
+    peak_lbl = None
     for i in range(ndays):
         ds = f"{ym}-{i + 1:02d}"
         dx = rx + i * dslot + dx_off
@@ -761,6 +781,8 @@ def climb_card(data):
         segs.append(f'<title>{c} on {ds}</title>')
         day_cols.append(f'<g class="b"{at(delay)}>{"".join(segs)}</g>')
         today_top = (dx + dw / 2, cur_y, delay)
+        if c == peak and peak_lbl is None:
+            peak_lbl = (dx + dw / 2, cur_y, delay, ds)
 
     b.append(f'<rect x="{rx}" y="{base}" width="{rw}" height="1" fill="{EMPTY}"/>')
     b.append(f'<g class="climb-days">{"".join(day_cols)}</g>')
@@ -769,6 +791,14 @@ def climb_card(data):
         tx_, ty_, tdel = today_top
         b.append(f'<g class="i"{at(tdel + 0.8)}><path class="beat"{at(3.20)} '
                  f'd="M{tx_ - 4.5:.1f},{ty_ - 12:.1f}h9l-4.5,6z" fill="{MUSTARD}"/></g>')
+    if peak_lbl:
+        # Number on the busiest day; sits above the blinking light if that day is today
+        px_, py_, pdel, pds = peak_lbl
+        lift = 17 if today_top and abs(today_top[0] - px_) < 0.1 else 5
+        b.append(
+            f'<text class="i"{at(pdel + 0.3)} x="{px_:.1f}" y="{py_ - lift:.1f}" text-anchor="middle" '
+            f'font-family="{MONO}" font-size="10.5" fill="{MUTED}">{peak}</text>'
+        )
     for d in range(1, ndays + 1, 5):
         b.append(
             f'<text class="i"{at(0.60)} x="{rx + (d - 1) * dslot + dslot / 2:.1f}" y="{base + 18}" '
