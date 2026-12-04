@@ -3,15 +3,15 @@
 Render the profile README's animated SVG cards into cards/, and refresh the
 card block in README.md.
 
-Look: warm paper cards, ink text, one accent colour per tile, Instrument Serif
-headlines with italic accents, Geist body text, Geist Mono labels.
+Look: warm paper editorial collage cards, ink text, mustard/green/blue
+accents, Instrument Serif headlines (italic only for featured numbers),
+Geist body text, Geist Mono labels.
 
 Every card is a standalone SVG shown through <img>, so it may only use what
 GitHub allows there: inline CSS animations, SMIL, and fonts embedded as data
 URIs (no scripts, no external requests). Fonts in fonts/ are SIL OFL.
 
-Live numbers come from data/contributions.json (fetch_contributions.py);
-the ASCII picture comes from data/portrait.txt (make_ascii.py).
+Live numbers come from data/contributions.json (fetch_contributions.py).
 
     python scripts/render_cards.py
 """
@@ -19,14 +19,13 @@ import base64
 import calendar
 import datetime
 import json
+import math
 import os
 import re
-import statistics
 from html import escape
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DATA = os.path.join(ROOT, "data", "contributions.json")
-PORTRAIT = os.path.join(ROOT, "data", "portrait.txt")
 OUT = os.path.join(ROOT, "cards")
 FONTS = os.path.join(ROOT, "fonts")
 README = os.path.join(ROOT, "README.md")
@@ -34,9 +33,8 @@ README = os.path.join(ROOT, "README.md")
 # ---- your content (edit freely) ---------------------------------------------
 FIRST, LAST = "Thinh Phat", "Ho"
 EYEBROW = "SOFTWARE ENGINEERING @ UIT"
-BLURB = ["I build computer vision systems that spot drones,",
-         "and the .NET software that ships them."]
-LINK_TEXT, LINK_URL = "thinhphatho.pages.dev", "https://thinhphatho.pages.dev/"
+LINK_URL = "https://thinhphatho.pages.dev/"
+TAGLINE = "builds machines that see"
 TILES = [  # (file, label, colour key, big text, italic word, blurb)
     ("paper", "PAPER", "learn", "ISWTA", "2026", "LogTransAD: Transformer-based log anomaly detection for cloud systems. Accepted at IEEE."),
     ("research", "RESEARCH", "tech", "UAV", "detection", "Real-time deep learning pipelines that find drones in live video."),
@@ -53,50 +51,44 @@ FOOTER_LINKS = [("portfolio", "https://thinhphatho.pages.dev/"),
 # the README picks one with <picture>, which follows the viewer's GitHub theme.
 THEMES = {
     "light": dict(
-        PAPER="#f5f3ec",       # warm paper
-        EMPTY="#e6e1d6",
-        INK="#141413",
-        INK_SOFT="#3d3a35",
-        MUTED="#75706a",
-        RULE="#ddd7ca",
+        PAPER="#f6f2ea",       # warm paper
+        EMPTY="#e7e2d6",
+        INK="#1a1916",
+        MUTED="#6d675d",
+        MUSTARD="#d9a63a",
+        GREEN="#5c8a4a",
+        BLUE="#2c5d8a",
+        HILITE="#e3c04b",
+        LEVELS=["#e7e2d6", "#e3c98d", "#d9a63a", "#5c8a4a", "#2c5d8a"],
+        ACCENT="#d97757",      # footer links
         GREY_BAR="#cdc6b8",
-        COLORS={"tech": "#d97757", "studio": "#1f1e1d", "learn": "#e3b04b"},  # orange, ink, mustard
-        TILE_INK={"tech": "#ffffff", "studio": "#ffffff", "learn": "#141413"},
-        REVIEW="#ddd5c7",      # waffle: reviews in sand
-        ISSUE="#9c4428",       # waffle: issues in burnt orange
-        SHADES=["#e6e1d6", "#ecc9b9", "#e5ab92", "#df8f6f", "#d97757", "#a24f33"],  # heatmap, light to dark
     ),
     "dark": dict(
         PAPER="#1c1b19",       # warm charcoal, a step above GitHub's dark page
         EMPTY="#2c2a26",
         INK="#f2efe6",
-        INK_SOFT="#c9c3b6",
-        MUTED="#8f897e",
-        RULE="#35322d",
+        MUTED="#9c968a",
+        MUSTARD="#e4b54b",
+        GREEN="#7db268",
+        BLUE="#6ea4d6",
+        HILITE="#edd064",
+        LEVELS=["#2c2a26", "#7a6639", "#e4b54b", "#7db268", "#6ea4d6"],
+        ACCENT="#d97757",
         GREY_BAR="#4a463f",
-        COLORS={"tech": "#d97757", "studio": "#f0ede4", "learn": "#e3b04b"},  # the ink tile turns to paper
-        TILE_INK={"tech": "#ffffff", "studio": "#141413", "learn": "#141413"},
-        REVIEW="#5c564c",
-        ISSUE="#f2b59a",
-        SHADES=["#2c2a26", "#55332a", "#7f4431", "#ad583b", "#d97757", "#f2a585"],  # dim to bright
     ),
 }
 THEME = "light"
-ACCENT_WORD = "orange"
 
 
 def use_theme(name):
     """Point the module-level colour tokens at one palette."""
-    global THEME, ACCENT, WAFFLE_TYPES
+    global THEME
     THEME = name
     globals().update(THEMES[name])
-    ACCENT = COLORS["tech"]
-    WAFFLE_TYPES = waffle_types()
 
 
 W = 880
 GAP = 12          # space under each card, baked in so the README stays gapless
-TILE_W = W / 3
 
 SERIF = "'Instrument Serif', Georgia, serif"
 SANS = "Geist, system-ui, -apple-system, sans-serif"
@@ -119,16 +111,41 @@ CSS = """
 @keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes shine{0%{transform:translateX(-200px) skewX(-18deg)}25%,100%{transform:translateX(360px) skewX(-18deg)}}
+@keyframes stand{0%{opacity:0;transform:translateY(.35em) scaleY(.05) skewX(-12deg)}45%{opacity:.65}100%{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes flt{0%,100%{transform:none}33%{transform:translateY(-7px) rotate(1deg)}67%{transform:translateY(-4px) rotate(-1deg)}}
+@keyframes drift{0%,100%{transform:none}33%{transform:translate(4px,-4px) rotate(6deg)}67%{transform:translate(-4px,-2px) rotate(-6deg)}}
+@keyframes ping{0%{transform:scale(1);opacity:.55}80%,100%{transform:scale(2.6);opacity:0}}
+@keyframes pulse{0%,45.8%{transform:scale(1);opacity:0}46%{transform:scale(1);opacity:.6}75%,100%{transform:scale(4);opacity:0}}
+@keyframes underline{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}5%{stroke-dashoffset:0;opacity:1}16%{stroke-dashoffset:0;opacity:1}20%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes band{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+@keyframes ldout{to{opacity:0;transform:translateY(-14px) scale(.92)}}
+@keyframes barin{from{transform:scaleX(0)}to{transform:none}}
+@keyframes monoin{from{opacity:0;transform:translateY(160px) scale(2.2)}to{opacity:1;transform:none}}
+@keyframes odo{from{transform:translateY(1200px)}to{transform:none}}
 .u{opacity:0;animation:up .8s cubic-bezier(.2,.7,.2,1) both;transform-box:fill-box}
 .i{opacity:0;animation:in 1s ease-out both}
-.b{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:bar .8s cubic-bezier(.2,.7,.2,1) both}
+.b,.grow{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:bar .8s cubic-bezier(.2,.7,.2,1) both}
 .d{opacity:0;transform-box:fill-box;transform-origin:center;animation:dot .4s ease-out both}
 .beat{animation:beat 1.6s ease-in-out infinite}
 .drop{opacity:0;transform-box:fill-box;transform-origin:50% 70%;animation:drop 1s cubic-bezier(.2,.8,.2,1) both}
 .t{animation:type 1.6s steps(60) both}
 .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s cubic-bezier(.4,0,.2,1) both}
 .shine{transform:translateX(-200px);animation:shine 5s ease-in-out infinite both}
-@media (prefers-reduced-motion: reduce){.u,.i,.b,.d,.drop,.t,.draw{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine{display:none}}
+.stand{opacity:0;transform-box:fill-box;transform-origin:bottom;animation:stand .95s cubic-bezier(.2,.75,.2,1) both}
+.pop{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .48s cubic-bezier(.2,.9,.3,1.15) both}
+.float{transform-box:fill-box;transform-origin:center;animation:flt 6s ease-in-out infinite}
+.drift{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite}
+.ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 4.8s ease-out infinite}
+.underline{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;animation:underline 10s ease-out infinite}
+.band{opacity:0;transform-box:fill-box;transform-origin:center;animation:band .7s cubic-bezier(.2,.75,.2,1) both}
+.ld{transform-box:fill-box;transform-origin:center;animation:ldout .45s ease-in 1s both}
+.barin{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:barin .5s cubic-bezier(.2,.7,.2,1) both}
+.monoin{opacity:0;transform-box:fill-box;transform-origin:center;animation:monoin .45s cubic-bezier(.2,.7,.2,1) 1s both}
+.odo{animation:odo 1.6s cubic-bezier(.3,.7,.1,1) both}
+.orb-still{display:none}
+@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.comet,.underline,.ld,.orb-anim{display:none!important;animation:none!important}.orb-still{display:inline!important}}
 """
 
 _font_cache = {}
@@ -154,7 +171,7 @@ def svg(w, h, body, fonts, label):
 
 def write(name, content):
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, name), "w") as f:
+    with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         f.write(content)
     print(f"wrote cards/{name} ({len(content)//1024} KB)")
 
@@ -178,90 +195,813 @@ def card(w, h, fill=None):
     return f'<rect width="{w:.3f}" height="{h - GAP}" rx="14" fill="{fill or PAPER}"/>'
 
 
-def eyebrow(x, y, text, color=None, delay=0):
-    color = color or ACCENT
-    return (f'<g class="u"{at(delay)}><rect x="{x}" y="{y-9}" width="8" height="8" rx="1.5" fill="{color}"/>'
-            f'<text x="{x+18}" y="{y}" font-family="{MONO}" font-size="12" letter-spacing="1.8" fill="{INK_SOFT}">'
-            f"{escape(text)}</text></g>")
+# ---- cover ------------------------------------------------------------------
+def busiest_part(data):
+    """Key of PARTS with the most contributions per hour in data['hours']."""
+    hours = data.get("hours") or [0] * 24
+    return max(PARTS, key=lambda p: sum(hours[h] for h in PARTS[p] if h < len(hours)) / len(PARTS[p]))
 
 
-# ---- hero -------------------------------------------------------------------
-def hero(data):
-    h = 486
-    b = [card(W, h)]
-    b.append(eyebrow(48, 64, EYEBROW))
-    b.append(f'<text class="u"{at(.15)} x="44" y="190" font-family="{SERIF}" font-size="104" '
-             f'letter-spacing="-2" fill="{INK}">{escape(FIRST)}</text>')
-    b.append(f'<text class="u"{at(.3)} x="52" y="292" font-family="{SERIF}" font-style="italic" font-size="116" '
-             f'letter-spacing="-2" fill="{INK}">{escape(LAST)}</text>')
-    for i, ln in enumerate(BLURB):
-        b.append(f'<text class="u"{at(.5 + i*.08)} x="50" y="{336 + i*27}" font-family="{SANS}" font-size="18" '
-                 f'fill="{INK_SOFT}">{escape(ln)}</text>')
-    b.append(f'<g class="u"{at(.75)}><text x="50" y="{394}" font-family="{MONO}" font-size="13.5" fill="{INK}">'
-             f'{escape(LINK_TEXT)}</text><text x="{50 + len(LINK_TEXT)*8.2 + 16}" y="394" font-family="{SANS}" '
-             f'font-size="15" fill="{ACCENT}">↗</text></g>')
+def cover(data):
+    """Editorial cover card with loading transition, headline stand-up, and floating collage."""
+    h = 650 + GAP
+    card_h = h - GAP
+    dark = THEME == "dark"
+    surface = "#282622" if dark else "#ffffff"
+    surf_stroke = ' stroke="#3c3933" stroke-width="1"' if dark else ""
+    on_dark_accent = "#1a1916" if dark else "#ffffff"
+    grid_col = "#1a1916" if dark else "#ffffff"
+    sh_col, sh_op = ("#000000", "0.32") if dark else ("#2a2010", "0.09")
 
-    # ASCII picture, typed in line by line on the right
-    if os.path.exists(PORTRAIT):
-        rows = open(PORTRAIT).read().rstrip("\n").split("\n")
-        cols = max(len(r) for r in rows)
-        box_x, box_w, box_top, box_h = 470, 386, 36, 360
-        fs = min(box_w / (cols * 0.6), box_h / (len(rows) * 1.12))
-        lh = fs * 1.12
-        y0 = box_top + (box_h - lh * len(rows)) / 2 + fs
-        x0 = box_x + (box_w - cols * fs * 0.6) / 2
-        b.append(f'<g font-family="{MONO}" font-size="{fs:.2f}" fill="{INK}">')
-        cw = fs * 0.6
-        for i, r in enumerate(rows):
-            # Position each run of non-space characters exactly, so spacing never collapses.
-            for m in re.finditer(r"\S+(?: \S+)*", r):
-                run = m.group(0)
-                b.append(f'<text class="t"{at(.4 + i*.035)} x="{x0 + m.start()*cw:.1f}" y="{y0 + i*lh:.1f}" '
-                         f'textLength="{len(run)*cw:.1f}" lengthAdjust="spacingAndGlyphs" '
-                         f'xml:space="preserve">{escape(run)}</text>')
-        b.append("</g>")
-    status, status_label = status_row(data, h)
-    b += status
-    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "mono"],
-               f"{FIRST} {LAST}. {EYEBROW.title()}. {' '.join(BLURB)} {status_label}")
+    days = data.get("days") or []
+    year = days[-1]["date"][:4] if days else str(datetime.date.today().year)
+    stats = data.get("stats") or {}
+    total_str = f"{stats.get('total', 0):,}"
+    streak = stats.get("current_streak", 0)
+    part = busiest_part(data)
+    langs = [name for name, _ in (data.get("languages") or [])[:4]]
+    tiles = {t[0]: t for t in TILES}
+    res, pap, bld = tiles["research"], tiles["paper"], tiles["build"]
+
+    b = [
+        f'<defs>'
+        f'<clipPath id="cov-clip"><rect width="{W:.3f}" height="{card_h}" rx="14"/></clipPath>'
+        f'<filter id="cov-sh" x="-18%" y="-18%" width="136%" height="146%">'
+        f'<feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="{sh_col}" flood-opacity="{sh_op}"/>'
+        f'<feDropShadow dx="0" dy="1" stdDeviation="0.5" flood-color="#000000" flood-opacity="0.06"/>'
+        f'</filter>'
+        f'<pattern id="cov-gr" width="13" height="13" patternUnits="userSpaceOnUse">'
+        f'<path d="M13 0H0V13" fill="none" stroke="{grid_col}" stroke-opacity="0.10"/>'
+        f'</pattern>'
+        f'</defs>',
+        card(W, h),
+        '<g clip-path="url(#cov-clip)">',
+        # 1. Loader (0 - 1.0 s, fades out 1.0 - 1.45 s)
+        '<g class="ld">',
+        f'<text x="{W/2:.0f}" y="312" text-anchor="middle" font-family="{SERIF}" font-size="40" '
+        f'letter-spacing="3.5" fill="{INK}">{escape(FIRST)} {escape(LAST)}</text>',
+        f'<text x="{W/2:.0f}" y="335" text-anchor="middle" font-family="{SANS}" font-size="10.5" '
+        f'letter-spacing="7.5" fill="{INK}">SOFTWARE ENGINEERING</text>',
+        f'<rect class="barin"{at(.15)} x="366" y="350" width="44" height="4" fill="{MUSTARD}"/>',
+        f'<rect class="barin"{at(.30)} x="418" y="350" width="44" height="4" fill="{GREEN}"/>',
+        f'<rect class="barin"{at(.45)} x="470" y="350" width="44" height="4" fill="{BLUE}"/>',
+        '</g>',
+        # 2. Top monogram (1.0 - 1.45 s) & corner labels (~3.4 s)
+        f'<g transform="translate({W/2:.0f} 22)"><g class="monoin">'
+        f'<text x="0" y="22" text-anchor="middle" font-family="{SERIF}" font-size="28" fill="{INK}">P</text>'
+        f'<rect x="-18.5" y="28" width="9" height="9" fill="{MUSTARD}"/>'
+        f'<rect x="-4.5" y="28" width="9" height="9" fill="{GREEN}"/>'
+        f'<rect x="9.5" y="28" width="9" height="9" fill="{BLUE}"/>'
+        f'</g></g>',
+        f'<text class="u"{at(3.40)} x="34" y="42" font-family="{SANS}" font-size="14" fill="{MUTED}">{escape(EYEBROW)}</text>',
+        f'<text class="u"{at(3.40)} x="{W-34}" y="42" text-anchor="end" font-family="{SANS}" font-size="14" fill="{MUTED}">HCMC · {escape(year)}</text>',
+        # 3. Headline lines (.stand from 1.5 s, ~0.18 s apart)
+        f'<text class="stand"{at(1.50)} x="{W/2:.0f}" y="216" text-anchor="middle" font-family="{SERIF}" '
+        f'font-size="180" fill="{INK}">{escape(FIRST)}</text>',
+        f'<text class="stand"{at(1.68)} x="{W/2:.0f}" y="398" text-anchor="middle" font-family="{SERIF}" '
+        f'font-size="205" fill="{INK}">{escape(LAST)}</text>',
+        f'<text class="stand"{at(1.86)} x="{W/2:.0f}" y="504" text-anchor="middle" font-family="{SERIF}" '
+        f'font-size="84" fill="{INK}">{escape(TAGLINE)}</text>',
+    ]
+
+    # 4. Collage pieces (.pop from 2.8 s, 0.06 s apart, largest first)
+    def pill(w_px, inner, r=16, h_px=32):
+        return f'<rect width="{w_px:.1f}" height="{h_px}" rx="{r}" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>{inner}'
+
+    rw, rh = 164, 98
+    research_svg = (
+        f'<rect width="{rw}" height="{rh}" rx="8" fill="{BLUE}" filter="url(#cov-sh)"/>'
+        f'<rect width="{rw}" height="{rh}" rx="8" fill="url(#cov-gr)"/>'
+        f'<g transform="translate(113 35)" stroke="{on_dark_accent}" stroke-width="2" fill="none">'
+        f'<line x1="-20" y1="-10" x2="20" y2="10"/><line x1="20" y1="-10" x2="-20" y2="10"/>'
+        f'<rect x="-7.5" y="-5" width="15" height="10" rx="2.5" fill="{on_dark_accent}"/>'
+        f'<ellipse cx="-21" cy="-11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="-11" rx="9.5" ry="2.5"/>'
+        f'<ellipse cx="-21" cy="11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="11" rx="9.5" ry="2.5"/>'
+        f'</g>'
+        f'<g class="beat">'
+        f'<rect x="84" y="16" width="58" height="39" fill="none" stroke="{HILITE}" stroke-width="1.6"/>'
+        f'<rect x="84" y="5" width="55" height="11" fill="{HILITE}"/>'
+        f'<text x="88" y="13" font-family="{MONO}" font-size="7.5" fill="#1a1916">drone 0.98</text>'
+        f'</g>'
+        f'<text x="12" y="66" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.78">{escape(res[1])}</text>'
+        f'<text x="12" y="87" font-family="{SERIF}" font-size="22" fill="{on_dark_accent}">{escape(res[3])} {escape(res[4])}</text>'
+    )
+
+    pw, ph = 124, 92
+    paper_svg = (
+        f'<rect width="{pw}" height="{ph}" rx="8" fill="{MUSTARD}" filter="url(#cov-sh)"/>'
+        f'<text x="11" y="21" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="#1a1916" opacity="0.75">{escape(pap[1])}</text>'
+        f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="#1a1916">{escape(pap[3])}</text>'
+        f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="#1a1916"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
+    )
+
+    bw, bh = 108, 86
+    build_svg = (
+        f'<rect width="{bw}" height="{bh}" rx="8" fill="{GREEN}" filter="url(#cov-sh)"/>'
+        f'<text x="11" y="21" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.82">{escape(bld[1])}</text>'
+        f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(bld[3])}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
+        f'<text x="11" y="71" font-family="{SANS}" font-size="10" fill="{on_dark_accent}" opacity="0.82">shipped</text>'
+    )
+
+    def chip(val_svg, label_txt, min_w=118):
+        w_px = max(min_w, round(len(label_txt) * 6.5 + 24))
+        body = (
+            f'<rect width="{w_px}" height="62" rx="8" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>'
+            f'{val_svg}'
+            f'<text x="12" y="49" font-family="{MONO}" font-size="9" letter-spacing="1.1" fill="{MUTED}">{escape(label_txt)}</text>'
+        )
+        return w_px, 62, body
+
+    cw, ch, contrib_svg = chip(
+        f'<text x="12" y="34" font-family="{SERIF}" font-style="italic" font-size="26" fill="{INK}">{total_str}</text>',
+        "CONTRIBUTIONS",
+        min_w=max(118, len(total_str) * 14 + 30),
+    )
+
+    part_text = f"mostly {part}"
+    part_w = max(116, len(part_text) * 6.0 + 28)
+    part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12" fill="{INK}">{escape(part_text)}</text>')
+
+    streak_w = max(116, len(f"{streak}-day streak") * 6.4 + 42)
+    streak_svg = pill(
+        streak_w,
+        f'<text x="{streak_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12" fill="{INK}">'
+        f'⚡ <tspan font-family="{SERIF}" font-style="italic" font-size="16">{streak}</tspan>-day streak</text>',
+    )
+
+    pieces = [
+        (rw * rh, 500, 208, research_svg, False),
+        (pw * ph, 248, 300, paper_svg, False),
+        (bw * bh, 766, 58, build_svg, False),
+        (cw * ch, W - 34 - cw, 224, contrib_svg, False),
+        (part_w * 32, 92, 196, part_svg, False),
+        (streak_w * 32, 682 - streak_w / 2, 398, streak_svg, False),
+    ]
+    if langs:
+        lang_text = " · ".join(langs)
+        lang_w = max(130, len(lang_text) * 5.8 + 30)
+        lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12" fill="{INK}">{escape(lang_text)}</text>')
+        pieces.append((lang_w * 32, 200, 494, lang_svg, False))
+
+    squares = [
+        (26, 17, 814, 388, GREEN),
+        (24, 16, 46, 114, MUSTARD),
+        (22, 14, 628, 544, MUSTARD),
+        (18, 13, 794, 174, BLUE),
+        (18, 13, 128, 384, INK),
+        (16, 11, 224, 546, GREEN),
+        (16, 10, 34, 344, BLUE),
+    ]
+    for sw, sh, sx, sy, scol in squares:
+        pieces.append((sw * sh, sx, sy, f'<rect width="{sw}" height="{sh}" rx="2.5" fill="{scol}"/>', True))
+
+    pieces.sort(key=lambda item: item[0], reverse=True)
+    p_idx = sq_idx = 0
+    for i, (_, px, py, inner, is_sq) in enumerate(pieces):
+        if is_sq:
+            cls = "float drift"
+            dur = 9.0 + (sq_idx % 7) * 0.5
+            fdel = 4.20 + sq_idx * 0.25
+            sq_idx += 1
+        else:
+            cls = "float"
+            dur = 5.0 + (p_idx % 7) * 0.5
+            fdel = 4.20 + p_idx * 0.25
+            p_idx += 1
+        b.append(f'<g transform="translate({px:.1f} {py:.1f})"><g class="pop"{at(2.80 + i * 0.06)}>'
+                 f'<g class="{cls}" style="animation-duration:{dur:.1f}s;animation-delay:{fdel:.2f}s">{inner}</g></g></g>')
+
+    # 5. Bottom centred PORTFOLIO pill (~3.4 s)
+    btn_w, btn_h = 132, 34
+    btn_txt = (f'<text x="{btn_w/2:.1f}" y="21.5" text-anchor="middle" font-family="{SANS}" '
+               f'font-weight="600" font-size="13" letter-spacing="0.6" fill="{INK}">PORTFOLIO ↗</text>')
+    b.append(f'<g transform="translate({(W - btn_w)/2:.1f} 594)"><g class="u"{at(3.40)}>'
+             f'{pill(btn_w, btn_txt, r=17, h_px=btn_h)}</g></g>')
+    b.append("</g>")
+
+    label = (f"{FIRST} {LAST}, {TAGLINE}. {EYEBROW}. "
+             f"{total_str} contributions, {streak}-day streak, mostly {part}.")
+    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "sans-b", "mono"], label)
 
 
-KIND_WORD = {"commit": "commit", "pr": "pull request", "review": "review",
-             "issue": "issue", "repo": "new repo"}
+def _spiral_span(theta):
+    span = theta - math.pi / 2
+    while span <= 0.2:
+        span += 2 * math.pi
+    return span
 
 
-def status_row(data, h):
-    """The hero's last line: the latest contribution of any kind."""
-    y = h - GAP - 34
-    b = [f'<rect class="i"{at(.9)} x="48" y="{y-30}" width="{W-96}" height="1" fill="{RULE}"/>']
-    latest = data.get("latest")
-    label = ""
-    if latest:
-        tz = datetime.timezone(datetime.timedelta(hours=data.get("tz_offset", 7)))
-        t = datetime.datetime.fromisoformat(latest["at"].replace("Z", "+00:00"))
-        upd = datetime.datetime.strptime(data["updated"], "%Y-%m-%d %H:%M UTC").replace(tzinfo=datetime.timezone.utc)
-        fresh = upd - t < datetime.timedelta(hours=24)
-        lt = t.astimezone(tz)
-        when = f"{lt.strftime('%a %-d %b')}, {lt.strftime('%-I:%M')} {'am' if lt.hour < 12 else 'pm'}"
-        what = KIND_WORD.get(latest.get("kind", "commit"), "contribution")
-        where = latest["repo"] or "a private repo"
-        b.append(f'<circle class="{"beat" if fresh else ""}" cx="56" cy="{y-5}" r="5" fill="{"#3fb950" if fresh else GREY_BAR}"/>')
-        b.append(f'<text class="u"{at(1)} x="72" y="{y}" font-family="{SANS}" font-size="15" fill="{INK}">'
-                 f'{"Shipping lately" if fresh else "Last seen"} <tspan fill="{MUTED}">·</tspan> '
-                 f'<tspan fill="{INK_SOFT}">last {what} {escape(when)} in </tspan>'
-                 f'<tspan font-family="{MONO}" font-size="13" fill="{INK}">{escape(where)}</tspan></text>')
-        label = f"Last {what} {when} in {where}."
-    return b, label
+def spiral_path(theta: float, rx: float, ry: float, cx: float, cy: float,
+                start: float = 1.45, steps: int = 24) -> str:
+    """SVG path M..L.. from 6 o'clock (radius start*x) clockwise to theta (radius 1*x)."""
+    span = _spiral_span(theta)
+    a0 = math.pi / 2
+    pts = []
+    for j in range(steps + 1):
+        t = j / steps
+        a = a0 + span * t
+        r = start - (start - 1.0) * t
+        x = round(cx + math.cos(a) * rx * r, 1) + 0.0
+        y = round(cy + math.sin(a) * ry * r, 1) + 0.0
+        pts.append(f"{x:g},{y:g}")
+    return f"M{pts[0]}L" + "L".join(pts[1:])
 
 
-# ---- heatmap ----------------------------------------------------------------
+ORBIT_PERIOD = 14.0
+
+
+def _kt(v):
+    return f"{v:.4f}".rstrip("0").rstrip(".") or "0"
+
+
+def orbit_card(data):
+    """Ring of every day of the year wheeling in clockwise from below, with an odometer total."""
+    days, today = year_days(data)
+    n = len(days)
+    card_h = 560
+    h = card_h + GAP
+    cx, cy = W / 2, card_h / 2
+    rx, ry = 324.0, 188.0
+
+    past_nz = sorted(d["count"] for d in days if d["count"])
+    cuts = [past_nz[int(len(past_nz) * q)] for q in (.25, .55, .85)] if past_nz else [1, 2, 3]
+
+    p = ORBIT_PERIOD
+    dur_attr = f"{p:g}s"
+    kt_fade_out_0 = _kt((p - 1.6) / p)
+    kt_fade_out_1 = _kt((p - 0.9) / p)
+
+    anim, still = [], []
+    for i, d in enumerate(days):
+        count = d["count"]
+        future = count is None
+        lv = 0 if future else level_of(count, cuts)
+        s = round((5 + lv * 2) * (W / 680), 1) if lv else round(4 * (W / 680), 1)
+        jit = (150 + (i % 3) * 20 + lv * 6) / 170
+        rx_i, ry_i = rx * jit, ry * jit
+        theta = 2 * math.pi * i / n - math.pi / 2
+        fx = round(cx + math.cos(theta) * rx_i - s / 2, 1) + 0.0
+        fy = round(cy + math.sin(theta) * ry_i - s / 2, 1) + 0.0
+        col = LEVELS[lv]
+        op = 0.35 if future else (0.7 if lv == 0 else 1)
+
+        span = _spiral_span(theta)
+        raw_dur = 0.6 + span / (2 * math.pi) * 1.9
+        begin = max(0.2, round(2.9 - raw_dur, 2))
+        dur = round(2.9 - begin, 2)
+        path = spiral_path(theta, rx_i, ry_i, cx, cy)
+        kt_b = _kt(begin / p)
+        kt_land = _kt((begin + dur) / p)
+        kt_fade_in = _kt((begin + 0.12 * dur) / p)
+
+        anim.append(
+            f'<rect x="{-s/2:.1f}" y="{-s/2:.1f}" width="{s:.1f}" height="{s:.1f}" rx="1.5" fill="{col}" opacity="0">'
+            f'<animateMotion path="{path}" begin="0s" dur="{dur_attr}" repeatCount="indefinite" '
+            f'calcMode="spline" keyPoints="0;0;1;1" keyTimes="0;{kt_b};{kt_land};1" '
+            f'keySplines="0 0 1 1;0.35 0.15 0.2 1;0 0 1 1"/>'
+            f'<animate attributeName="opacity" values="0;0;{op};{op};0;0" '
+            f'keyTimes="0;{kt_b};{kt_fade_in};{kt_fade_out_0};{kt_fade_out_1};1" '
+            f'begin="0s" dur="{dur_attr}" repeatCount="indefinite"/>'
+            f'</rect>'
+        )
+        op_attr = f' opacity="{op}"' if op != 1 else ""
+        still.append(f'<rect x="{fx:.1f}" y="{fy:.1f}" width="{s:.1f}" height="{s:.1f}" rx="1.5" fill="{col}"{op_attr}/>')
+
+    stats = data.get("stats") or {}
+    total = stats.get("total", 0)
+    total_str = f"{total:,}"
+    fs = 52
+    y1, y2, y3 = 252, 304, 344
+    digit_w, comma_w, gap_w, suffix_w = 23.0, 11.4, 11.0, 250.0
+    num_w = sum(comma_w if ch == "," else digit_w for ch in total_str)
+    x0 = cx - (num_w + gap_w + suffix_w) / 2
+
+    odo_parts = [f'<svg x="{x0 - 4:.1f}" y="{y1 - 46}" width="{num_w + 10:.1f}" height="58" viewBox="0 0 {num_w + 10:.1f} 58">']
+    cur_x, col_idx = 4.0, 0
+    for ch in total_str:
+        if ch == ",":
+            odo_parts.append(
+                f'<text x="{cur_x + comma_w/2:.1f}" y="46" text-anchor="middle" '
+                f'font-family="{SERIF}" font-style="italic" font-size="{fs}" fill="{INK}">,</text>'
+            )
+            cur_x += comma_w
+            continue
+        n_val = int(ch)
+        digits = [(n_val - (20 - k)) % 10 for k in range(21)]
+        cx_col = cur_x + digit_w / 2
+        tspans = "".join(f'<tspan x="{cx_col:.1f}" dy="60">{d}</tspan>' for d in digits[1:])
+        odo_parts.append(
+            f'<g class="odo"{at(1.80 + col_idx * 0.12)}>'
+            f'<text x="{cx_col:.1f}" y="{46 - 20 * 60}" text-anchor="middle" '
+            f'font-family="{SERIF}" font-style="italic" font-size="{fs}" fill="{INK}">'
+            f'{digits[0]}{tspans}</text></g>'
+        )
+        cur_x += digit_w
+        col_idx += 1
+    odo_parts.append("</svg>")
+
+    month_totals = {m: 0 for m in range(1, today.month + 1)}
+    for d in days:
+        if d["count"] is not None:
+            m = int(d["date"][5:7])
+            month_totals[m] = month_totals.get(m, 0) + d["count"]
+    best_m = max(month_totals, key=month_totals.get)
+    busiest_month = datetime.date(today.year, best_m, 1).strftime("%B")
+    part = busiest_part(data)
+    caption = f"Each square is a day in {today.year}. Busiest: {busiest_month}, mostly {part}."
+
+    body = [
+        f'<defs><clipPath id="orb-clip"><rect width="{W:.3f}" height="{card_h}" rx="14"/></clipPath></defs>',
+        card(W, h),
+        '<g clip-path="url(#orb-clip)">',
+        f'<g class="orb-anim">{"".join(anim)}</g>',
+        f'<g class="orb-still">{"".join(still)}</g>',
+        '</g>',
+        f'<g class="stand" style="animation-delay:1.70s;font-size:{fs}px;transform-box:view-box;transform-origin:{cx:.0f}px {y1}px">',
+        "".join(odo_parts),
+        f'<text x="{x0 + num_w + gap_w:.1f}" y="{y1}" font-family="{SERIF}" font-size="{fs}" fill="{INK}">contributions,</text>',
+        "</g>",
+        f'<text class="stand"{at(1.85)} x="{cx:.0f}" y="{y2}" text-anchor="middle" font-family="{SERIF}" font-size="{fs}" fill="{INK}">one day at a time</text>',
+        f'<text class="u"{at(3.10)} x="{cx:.0f}" y="{y3}" text-anchor="middle" font-family="{SANS}" font-size="14" fill="{MUTED}">{escape(caption)}</text>',
+    ]
+    label = f"{total_str} contributions, one day at a time. {caption}"
+    return svg(W, h, "".join(body), ["serif", "serif-i", "sans"], label)
+
+
+def _local_date(stamp, tz):
+    return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(tz).date().isoformat()
+
+
+def climb_card(data):
+    """Editorial climb card: left Jan-to-current monthly commits + running total, right daily stacked types."""
+    card_h = 360
+    h = card_h + GAP
+    days = data.get("days") or []
+    ref = datetime.date.fromisoformat(days[-1]["date"]) if days else datetime.date.today()
+    ym = ref.strftime("%Y-%m")
+    mname = ref.strftime("%B")
+    ndays = calendar.monthrange(ref.year, ref.month)[1]
+
+    lx, lw = 46, 398
+    rx = 472
+    rw = W - 46 - rx
+    top, base = 120, 264
+    chart_h = base - top
+
+    mc = data.get("month_commits")
+    if mc is not None:
+        mcounts = [mc.get(f"{ref.year}-{m:02d}", 0) for m in range(1, ref.month + 1)]
+        left_cap = f"{ref.year} · commits per month, running total"
+    else:
+        mcounts = [0] * ref.month
+        for d in days:
+            if d["date"][:4] == str(ref.year):
+                idx = int(d["date"][5:7]) - 1
+                if 0 <= idx < ref.month:
+                    mcounts[idx] += d["count"]
+        left_cap = f"{ref.year} · contributions per month, running total"
+
+    b = [
+        card(W, h),
+        f'<text class="stand"{at(0.05)} x="{W/2:.0f}" y="62" text-anchor="middle" '
+        f'font-family="{SERIF}" font-size="42" fill="{INK}">The climb, month by month</text>',
+        f'<text class="i"{at(0.45)} x="{lx}" y="100" font-family="{SANS}" font-size="12.5" fill="{MUTED}">'
+        f'{escape(left_cap)}</text>',
+        f'<text class="i"{at(0.45)} x="{rx}" y="100" font-family="{SANS}" font-size="12.5" fill="{MUTED}">'
+        f'This month · <tspan fill="{INK}">{escape(mname)}</tspan>, day by day</text>',
+    ]
+
+    # Left: monthly bars Jan -> current month + running total line
+    slot = lw / 12
+    bw = slot * 0.64
+    bx_off = (slot - bw) / 2
+    max_m = max(mcounts) or 1
+    tot_m = sum(mcounts)
+    tot_denom = tot_m or 1
+    cum = 0
+    pts = []
+    month_bars = []
+    for i, c in enumerate(mcounts):
+        bx = lx + i * slot + bx_off
+        if c == 0:
+            month_bars.append(
+                f'<rect class="b"{at(0.55 + i * 0.07)} x="{bx:.1f}" y="{base - 3}" '
+                f'width="{bw:.1f}" height="3" rx="1.5" fill="{EMPTY}"/>'
+            )
+        else:
+            bh = max(4.0, c / max_m * (chart_h - 28))
+            fill = BLUE if i == ref.month - 1 else MUSTARD
+            op = "" if i == ref.month - 1 else ' fill-opacity="0.88"'
+            month_bars.append(
+                f'<rect class="b"{at(0.55 + i * 0.07)} x="{bx:.1f}" y="{base - bh:.1f}" '
+                f'width="{bw:.1f}" height="{bh:.1f}" rx="3" fill="{fill}"{op}>'
+                f'<title>{c:,} in {datetime.date(ref.year, i + 1, 1):%B}</title></rect>'
+            )
+        cum += c
+        pts.append((lx + i * slot + slot / 2, base - (cum / tot_denom) * (chart_h - 18)))
+
+    b.append(f'<rect x="{lx}" y="{base}" width="{lw}" height="1" fill="{EMPTY}"/>')
+    b.append(f'<g class="climb-months">{"".join(month_bars)}</g>')
+    for i in range(12):
+        col_l = BLUE if i == ref.month - 1 else MUTED
+        op_l = ' opacity="0.45"' if i >= ref.month else ""
+        b.append(
+            f'<text class="i"{at(0.50)} x="{lx + i * slot + slot / 2:.1f}" y="{base + 18}" '
+            f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{col_l}"{op_l}>'
+            f'{"JFMAMJJASOND"[i]}</text>'
+        )
+
+    if len(pts) >= 2:
+        line_delay = 0.55 + ref.month * 0.07 + 0.08
+        pts_str = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        b.append(
+            f'<polyline class="draw"{at(line_delay)} pathLength="1" points="{pts_str}" '
+            f'fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        )
+        comet_path = "M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        comet_dur = 4.8
+        kt_arr = _kt(2.2 / comet_dur)
+        b.append(
+            f'<circle class="comet" r="3" fill="{INK}" opacity="0">'
+            f'<animateMotion path="{comet_path}" begin="3.2s" dur="{comet_dur:g}s" repeatCount="indefinite" '
+            f'calcMode="spline" keyPoints="0;1;1" keyTimes="0;{kt_arr};1" '
+            f'keySplines="0.2 0.7 0.2 1;0 0 1 1"/>'
+            f'<animate attributeName="opacity" values="0;1;1;0;0" '
+            f'keyTimes="0;{_kt(0.15 / comet_dur)};{_kt(2.0 / comet_dur)};{kt_arr};1" '
+            f'begin="3.2s" dur="{comet_dur:g}s" repeatCount="indefinite"/>'
+            f'</circle>'
+        )
+        dot_delay = line_delay + 1.15
+    else:
+        dot_delay = 1.25
+
+    ex, ey = pts[-1]
+    b.append(
+        f'<circle class="pulse"{at(3.20)} cx="{ex:.1f}" cy="{ey:.1f}" r="4" '
+        f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>'
+    )
+    b.append(f'<circle class="d"{at(dot_delay)} cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="{INK}"/>')
+    if ref.month <= 2:
+        tx, ty, anchor = ex + 9, (ey - 6 if tot_m == 0 else ey + 4), "start"
+    else:
+        tx, ty, anchor = ex - 8, ey - 8, "end"
+    b.append(
+        f'<text class="i"{at(dot_delay + 0.05)} x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" '
+        f'font-family="{SERIF}" font-size="17" fill="{INK}">'
+        f'<tspan font-style="italic">{tot_m:,}</tspan> total</text>'
+    )
+
+    # Right: this month day-by-day stacked by type + legend with last-month comparison
+    mdays = {d["date"]: d["count"] for d in days if d["date"].startswith(ym)}
+    m_total = sum(mdays.values())
+    tz = datetime.timezone(datetime.timedelta(hours=data.get("tz_offset", 7)))
+    m_cfg = data.get("month") or {}
+    raw_counts = dict(m_cfg["counts"]) if m_cfg.get("month") == ym else None
+    prev_cfg = m_cfg.get("prev") or {}
+    prev = dict(prev_cfg.get("counts") or {}) if raw_counts is not None else None
+    pname = datetime.date.fromisoformat(prev_cfg["month"] + "-01").strftime("%b") if prev and prev_cfg.get("month") else ""
+    monthly = {x["month"]: x["count"] for x in (data.get("stats") or {}).get("monthly") or []}
+
+    def with_other(c_map, cal_total):
+        known = sum(c_map.get(k, 0) for k, _, _ in MONTH_KINDS[:5])
+        c_map["other"] = max(0, (cal_total if cal_total is not None else known) - known)
+        return c_map
+
+    ev_key_to_field = {"commit": "commits", "pr": "pull_requests", "review": "reviews",
+                       "issue": "issues", "repo": "repos", "other": "other"}
+    ym_events = [e for e in (data.get("month_events") or []) if _local_date(e[0], tz).startswith(ym)]
+    if raw_counts is not None:
+        legend_counts = with_other(raw_counts, m_total)
+    else:
+        by_type = type_counts({**data, "month_events": ym_events}, ym, m_total)
+        legend_counts = {ev_key_to_field[k]: v for k, v in by_type.items() if k in ev_key_to_field}
+
+    if prev:
+        prev = with_other(prev, monthly.get(prev_cfg.get("month")))
+    prev_ym = (ref.replace(day=1) - datetime.timedelta(days=1)).strftime("%Y-%m")
+    prev_total = monthly.get(prev_ym)
+    if prev_total is not None:
+        pm = (ref.replace(day=1) - datetime.timedelta(days=1)).strftime("%B")
+        b.append(
+            f'<text class="i"{at(0.45)} x="{W - 46}" y="100" text-anchor="end" font-family="{SANS}" '
+            f'font-size="11.5" fill="{MUTED}">{prev_total:,} in all of {escape(pm)}</text>'
+        )
+
+    ev_by_day = {}
+    for stamp, kind in ym_events:
+        ds = _local_date(stamp, tz)
+        field = ev_key_to_field.get(kind, "other")
+        day_map = ev_by_day.setdefault(ds, {})
+        day_map[field] = day_map.get(field, 0) + 1
+
+    kind_color = {
+        "commits": BLUE,
+        "pull_requests": GREEN,
+        "reviews": MUSTARD,
+        "issues": INK,
+        "repos": MUTED,
+        "other": EMPTY,
+    }
+    dslot = rw / ndays
+    dw = dslot * 0.68
+    dx_off = (dslot - dw) / 2
+    peak = max(list(mdays.values()) + [1])
+    has_events = bool(ev_by_day)
+    legend_known = sum(legend_counts.get(k, 0) for k, _, _ in MONTH_KINDS)
+
+    day_cols = []
+    today_top = None
+    for i in range(ndays):
+        ds = f"{ym}-{i + 1:02d}"
+        dx = rx + i * dslot + dx_off
+        delay = 0.70 + (i / max(1, ndays - 1)) * 1.40
+        if ds not in mdays or mdays[ds] == 0:
+            op = ' opacity="0.45"' if ds not in mdays else ""
+            day_cols.append(
+                f'<g><rect class="i"{at(0.45 + i * 0.015)} x="{dx:.1f}" y="{base - 3}" '
+                f'width="{dw:.1f}" height="3" rx="1.5" fill="{EMPTY}"{op}/></g>'
+            )
+            continue
+
+        c = mdays[ds]
+        col_h = max(4.0, c / peak * (chart_h - 14))
+        day_map = dict(ev_by_day.get(ds) or {})
+        if not has_events and raw_counts is not None and legend_known > 0:
+            day_map = {k: legend_counts.get(k, 0) for k, _, _ in MONTH_KINDS if legend_counts.get(k, 0) > 0}
+        day_sum = sum(day_map.values())
+        if day_sum == 0:
+            day_map = {"other": c}
+            day_sum = c
+        elif has_events and day_sum < c:
+            day_map["other"] = day_map.get("other", 0) + (c - day_sum)
+            day_sum = c
+
+        segs = []
+        cur_y = float(base)
+        for field, _, _ in MONTH_KINDS:
+            sc = day_map.get(field, 0)
+            if sc <= 0:
+                continue
+            seg_h = sc / day_sum * col_h
+            next_y = cur_y - seg_h
+            col = kind_color[field]
+            extra = f' stroke="{MUTED}" stroke-width="0.6"' if field == "other" else ""
+            segs.append(
+                f'<rect x="{dx:.1f}" y="{next_y:.1f}" width="{dw:.1f}" height="{max(1.0, cur_y - next_y):.1f}" '
+                f'rx="1.5" fill="{col}"{extra}/>'
+            )
+            cur_y = next_y
+        segs.append(f'<title>{c} on {ds}</title>')
+        day_cols.append(f'<g class="b"{at(delay)}>{"".join(segs)}</g>')
+        today_top = (dx + dw / 2, cur_y, delay)
+
+    b.append(f'<rect x="{rx}" y="{base}" width="{rw}" height="1" fill="{EMPTY}"/>')
+    b.append(f'<g class="climb-days">{"".join(day_cols)}</g>')
+    if today_top:
+        # Idle: a small "recording" light blinking above today's column
+        tx_, ty_, tdel = today_top
+        b.append(f'<g class="i"{at(tdel + 0.8)}><path class="beat"{at(3.20)} '
+                 f'd="M{tx_ - 4.5:.1f},{ty_ - 12:.1f}h9l-4.5,6z" fill="{MUSTARD}"/></g>')
+    for d in range(1, ndays + 1, 5):
+        b.append(
+            f'<text class="i"{at(0.60)} x="{rx + (d - 1) * dslot + dslot / 2:.1f}" y="{base + 18}" '
+            f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">{d}</text>'
+        )
+
+    # Legend with month.counts and last-month comparison
+    leg_items = []
+    cur_lx, cur_ly = float(rx), float(base + 38)
+    for field, one, many in MONTH_KINDS:
+        n = legend_counts.get(field, 0)
+        if n <= 0:
+            continue
+        lbl = one if n == 1 else many
+        main_txt = f"{lbl} {n:,}"
+        comp_txt = ""
+        comp_col = MUTED
+        if prev is not None and field != "other":
+            p = prev.get(field, 0)
+            up = n > p
+            comp_txt = f"{'↑ ' if up else ''}{pname} {p:,}"
+            comp_col = BLUE if up else MUTED
+        item_w = 14 + len(main_txt) * 5.6 + (6 + len(comp_txt) * 6.0 if comp_txt else 0) + 12
+        if cur_lx > rx and cur_lx + item_w > rx + rw + 4:
+            cur_lx = float(rx)
+            cur_ly += 18
+        stroke = f' stroke="{MUTED}" stroke-width="0.8"' if field == "other" else ""
+        leg_items.append(
+            f'<rect x="{cur_lx:.1f}" y="{cur_ly - 8:.1f}" width="8" height="8" rx="1.5" '
+            f'fill="{kind_color[field]}"{stroke}/>'
+            f'<text x="{cur_lx + 12:.1f}" y="{cur_ly:.1f}" font-family="{SANS}" font-size="11" fill="{INK}">'
+            f'{escape(main_txt)}'
+            + (f'<tspan font-family="{MONO}" font-size="10" fill="{comp_col}">  {escape(comp_txt)}</tspan>' if comp_txt else "")
+            + '</text>'
+        )
+        cur_lx += item_w
+    if leg_items:
+        b.append(f'<g class="u"{at(2.70)}>{"".join(leg_items)}</g>')
+    else:
+        b.append(
+            f'<text class="u"{at(2.70)} x="{rx}" y="{base + 42}" font-family="{SANS}" '
+            f'font-size="12" fill="{MUTED}">No contributions in {escape(mname)}</text>'
+        )
+
+    label = (f"The climb, month by month. {ref.year}: {tot_m:,} total. "
+             f"This month ({mname}): {m_total:,} contributions.")
+    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "mono"], label)
+
+
+def _contiguous_run(cols):
+    best = cur = [cols[0]]
+    for c in cols[1:]:
+        cur = cur + [c] if c == cur[-1] + 1 else [c]
+        if len(cur) > len(best):
+            best = cur
+    return best[0], best[-1]
+
+
+def _word_w(word, fs):
+    return sum(0.28 if ch in "ilfjrt.,-!" else 0.68 if ch in "mwMW" else 0.46 for ch in word) * fs
+
+
+def rhythm_card(data):
+    """Editorial rhythm card: left 7x24 dot grid with busiest-part band last, right commit words."""
+    card_h = 360
+    h = card_h + GAP
+
+    if data.get("week_hours") or data.get("days"):
+        grid, _, _ = week_grid(data)
+    else:
+        grid = [[0] * 24 for _ in range(7)]
+
+    tz = data.get("tz_offset", 7)
+    tzs = f"UTC{'+' if tz >= 0 else '-'}{abs(tz)}"
+    total = sum(map(sum, grid))
+
+    if sum(data.get("hours") or []) > 0:
+        part = busiest_part(data)
+    elif total > 0:
+        part = busiest_part({"hours": [sum(r[hr] for r in grid) for hr in range(24)]})
+    else:
+        part = busiest_part(data)
+
+    bwd, bhr = max(((wd, hr) for wd in range(7) for hr in range(24)), key=lambda wh: grid[wh[0]][wh[1]])
+    if total > 0:
+        insight_svg = (
+            f'Mostly <tspan fill="{BLUE}">{escape(part)}</tspan>, '
+            f'busiest {WEEKDAYS[bwd][:3]} · {hour_label(bhr).upper()}'
+        )
+        insight_txt = f"Mostly {part}, busiest {WEEKDAYS[bwd][:3]} · {hour_label(bhr).upper()}"
+    else:
+        insight_svg = f'<tspan fill="{MUTED}">No timed contributions yet</tspan>'
+        insight_txt = "No timed contributions yet"
+
+    lx = 46
+    gx, gy = 84, 166
+    col_step, row_step = 16.8, 16.5
+
+    b = [
+        card(W, h),
+        f'<text class="stand"{at(0.05)} x="{W/2:.0f}" y="62" text-anchor="middle" '
+        f'font-family="{SERIF}" font-size="42" fill="{INK}">How the week sounds</text>',
+        f'<text class="u"{at(0.20)} x="{lx}" y="102" font-family="{MONO}" font-size="11" '
+        f'letter-spacing="1.6" fill="{MUTED}">WHEN I COMMIT</text>',
+        f'<text class="u"{at(0.30)} x="{lx}" y="132" font-family="{SERIF}" font-size="25" '
+        f'fill="{INK}">{insight_svg}</text>',
+    ]
+
+    # Faint blue band behind the busiest part's columns (animates last at ~2.5s, label at ~2.85s)
+    part_cols = sorted((hr - 6) % 24 for hr in PARTS[part])
+    c0, c1 = _contiguous_run(part_cols)
+    band_x = gx + c0 * col_step - 2
+    band_w = (c1 - c0 + 1) * col_step + 4
+    band_y = gy - 4
+    band_h = 7 * row_step + 8
+    b.append(
+        f'<rect class="band"{at(2.50)} x="{band_x:.1f}" y="{band_y:.1f}" '
+        f'width="{band_w:.1f}" height="{band_h:.1f}" rx="6" fill="{BLUE}" fill-opacity="0.09"/>'
+    )
+    b.append(
+        f'<text class="u"{at(2.85)} x="{band_x + band_w / 2:.1f}" y="{gy - 10}" text-anchor="middle" '
+        f'font-family="{MONO}" font-size="9.5" letter-spacing="1.2" fill="{BLUE}">{escape(part.upper())}</text>'
+    )
+
+    # 7 x 24 dots, rows Mon..Sun, columns 6 AM -> 6 AM
+    nz = sorted(c for r in grid for c in r if c)
+    cuts = [nz[int(len(nz) * q)] for q in (.25, .55, .85)] if nz else [1, 2, 3]
+    dots = []
+    busiest_cell = None
+    for wd in range(7):
+        b.append(
+            f'<text class="i"{at(0.40)} x="{gx - 10}" y="{gy + wd * row_step + row_step / 2 + 3.5:.1f}" '
+            f'text-anchor="end" font-family="{MONO}" font-size="10.5" fill="{MUTED}">{WEEKDAYS[wd][:3]}</text>'
+        )
+        for col in range(24):
+            hr = (col + 6) % 24
+            cnt = grid[wd][hr]
+            lv = level_of(cnt, cuts)
+            r = 2.8 + lv * 1.0
+            cx = gx + col * col_step + col_step / 2
+            cy = gy + wd * row_step + row_step / 2
+            delay = 0.50 + col * 0.05 + wd * 0.03
+            if busiest_cell is None or cnt > busiest_cell[0]:
+                busiest_cell = (cnt, cx, cy, r)
+            dots.append(
+                f'<circle class="d"{at(delay)} cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{LEVELS[lv]}">'
+                f'<title>{cnt} on {WEEKDAYS[wd]}s at {hour_label(hr)}</title></circle>'
+            )
+    b.append(f'<g class="rhythm-dots">{"".join(dots)}</g>')
+    if busiest_cell and busiest_cell[0] > 0:
+        # Idle: a ring breathing out of the busiest weekday/hour
+        _, bcx, bcy, br = busiest_cell
+        b.append(f'<circle class="ping"{at(3.20)} cx="{bcx:.1f}" cy="{bcy:.1f}" r="{br:.1f}" '
+                 f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>')
+
+    # Hour axis: 6 AM · noon · 6 PM · midnight · 6 AM
+    ay = gy + 7 * row_step + 17
+    for col_idx, lbl, anchor in ((0, "6 AM", "start"), (6, "noon", "middle"),
+                                 (12, "6 PM", "middle"), (18, "midnight", "middle"),
+                                 (24, "6 AM", "end")):
+        b.append(
+            f'<text class="i"{at(0.40)} x="{gx + col_idx * col_step:.1f}" y="{ay:.1f}" '
+            f'text-anchor="{anchor}" font-family="{MONO}" font-size="10.5" fill="{MUTED}">{lbl}</text>'
+        )
+
+    # Legend
+    ly = 330
+    leg = [f'<text x="{gx}" y="{ly}" font-family="{SANS}" font-size="11" fill="{MUTED}">fewer</text>']
+    dot_x = gx + 36
+    for lv_i, col in enumerate(LEVELS):
+        leg.append(f'<circle cx="{dot_x + lv_i * 14:.1f}" cy="{ly - 3.5}" r="{2.5 + lv_i * 0.8:.1f}" fill="{col}"/>')
+    leg.append(
+        f'<text x="{dot_x + 5 * 14 - 2:.1f}" y="{ly}" font-family="{SANS}" font-size="11" fill="{MUTED}">'
+        f'more · contributions per weekday and hour, {escape(tzs)}</text>'
+    )
+    b.append(f'<g class="i"{at(0.40)}>{"".join(leg)}</g>')
+
+    # Right: WHAT I COMMIT
+    rx = 524
+    rw = W - 46 - rx
+    b.append(
+        f'<text class="u"{at(0.20)} x="{rx}" y="102" font-family="{MONO}" font-size="11" '
+        f'letter-spacing="1.6" fill="{MUTED}">WHAT I COMMIT</text>'
+    )
+
+    words_sorted = sorted((data.get("words") or []), key=lambda kv: -kv[1])
+    word_cols = (INK, BLUE, GREEN, MUSTARD)
+    placed = []
+    if words_sorted:
+        mx = words_sorted[0][1] or 1
+        cur_x, cur_y = float(rx), 180
+        for w, cnt in words_sorted[:14]:
+            fs = round(20 + 28 * (cnt / mx))
+            wpx = _word_w(w, fs)
+            if cur_x + wpx > rx + rw:
+                if cur_x == rx:
+                    continue  # a single word wider than the column: skip it
+                cur_x = float(rx)
+                cur_y += 48
+                if cur_y > 228:  # two rows only
+                    break
+            placed.append((w, fs, cur_x, cur_y, word_cols[len(placed) % len(word_cols)], wpx))
+            cur_x += wpx + 16
+        step_w = min(0.13, 1.00 / max(1, len(placed) - 1))
+        for idx, (w, fs, wx, wy, wcol, wpx) in enumerate(placed):
+            b.append(
+                f'<text class="stand"{at(1.10 + idx * step_w)} x="{wx:.1f}" y="{wy}" '
+                f'font-family="{SERIF}" font-size="{fs}" fill="{wcol}">{escape(w)}</text>'
+            )
+            if idx < 5:
+                b.append(
+                    f'<path class="underline"{at(3.20 + idx * 2.0)} '
+                    f'd="M{wx:.1f},{wy + 4}L{wx + wpx:.1f},{wy + 4}" '
+                    f'fill="none" stroke="{wcol}" stroke-width="1.5" pathLength="1"/>'
+                )
+    else:
+        b.append(
+            f'<text class="stand"{at(1.10)} x="{rx}" y="182" font-family="{SERIF}" '
+            f'font-size="30" fill="{MUTED}">No commits yet this month</text>'
+        )
+
+    cap = "Most used words in this month's commit messages, bigger = more often"
+    for j, ln in enumerate(wrap(cap, 44)):
+        b.append(
+            f'<text class="i"{at(2.10)} x="{rx}" y="{282 + j * 17}" font-family="{SANS}" '
+            f'font-size="12.5" fill="{MUTED}">{escape(ln)}</text>'
+        )
+
+    label = f"How the week sounds. {insight_txt}."
+    return svg(W, h, "".join(b), ["serif", "sans", "mono"], label)
+
+
+# ---- shared data helpers -----------------------------------------------------
 def level_of(count, cuts):
     if count == 0:
         return 0
     for i, c in enumerate(cuts):
         if count <= c:
             return i + 1
-    return 5
+    return len(cuts) + 1
 
 
 def year_days(data):
@@ -277,175 +1017,9 @@ def year_days(data):
     return out, today
 
 
-def heatmap(data):
-    days, today = year_days(data)
-    past = [d for d in days if d["count"] is not None]
-    h = 356
-    b = [card(W, h)]
-    b.append(f'<text class="u" x="48" y="72" font-family="{SERIF}" font-size="40" fill="{INK}">Every day, '
-             f'<tspan font-style="italic" fill="{ACCENT}">in {ACCENT_WORD}</tspan></text>')
-
-    nz = sorted(d["count"] for d in past if d["count"])
-    cuts = [nz[int(len(nz) * q)] for q in (.2, .45, .7, .9)] if nz else [1, 2, 3, 4]
-
-    off = (datetime.date(today.year, 1, 1).weekday() + 1) % 7  # rows run Sunday to Saturday
-    ncols = (len(days) + off + 6) // 7
-    x0, y0 = 48, 96
-    step = (W - 96) / ncols
-    cell = step * 0.82
-    for i, d in enumerate(days):
-        col, row = divmod(i + off, 7)
-        x, y = x0 + col*step, y0 + row*step
-        if d["count"] is None:  # still to come: an outline, so December has its place
-            b.append(f'<rect class="i"{at(.9)} x="{x+.5:.1f}" y="{y+.5:.1f}" width="{cell-1:.1f}" height="{cell-1:.1f}" '
-                     f'rx="3" fill="none" stroke="{EMPTY}" stroke-width="1"/>')
-            continue
-        lv = level_of(d["count"], cuts)
-        b.append(f'<rect class="d"{at(.25 + col*.018 + row*.012)} x="{x:.1f}" y="{y:.1f}" width="{cell:.1f}" '
-                 f'height="{cell:.1f}" rx="3" fill="{SHADES[lv]}"><title>{d["count"]} on {d["date"]}</title></rect>')
-    # a month label over the column holding each month's first day
-    for m in range(1, 13):
-        first = datetime.date(today.year, m, 1)
-        col = ((first - datetime.date(today.year, 1, 1)).days + off) // 7
-        b.append(f'<text class="i"{at(1)} x="{x0 + col*step:.1f}" y="{y0 + 7*step + 18:.1f}" font-family="{MONO}" '
-                 f'font-size="11" fill="{ACCENT if m == today.month else MUTED}">{first.strftime("%b")}</text>')
-    # the legend sits top right, in line with the title
-    lx = W - 48 - 6*14 - 34
-    b.append(f'<g class="i"{at(.2)}><text x="{lx-8}" y="68" text-anchor="end" font-family="{MONO}" '
-             f'font-size="11" fill="{MUTED}">less</text>')
-    for i, c in enumerate(SHADES):
-        b.append(f'<rect x="{lx + i*14}" y="59" width="10" height="10" rx="2" fill="{c}"/>')
-    b.append(f'<text x="{lx + 6*14 + 2}" y="68" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>')
-
-    # the year in four numbers, under the grid
-    total = sum(d["count"] for d in past)
-    active = sum(1 for d in past if d["count"])
-    best = max(past, key=lambda d: d["count"])
-    best_when = datetime.date.fromisoformat(best["date"]).strftime("%-d %b")
-    lng = run = 0
-    for d in past:
-        run = run + 1 if d["count"] else 0
-        lng = max(lng, run)
-    cur = data["stats"]["current_streak"]
-    stats_row = [(f'{total:,}', f"contributions in {today.year}"),
-                 (f'{active}<tspan fill="{MUTED}" font-size="26"> / {len(past)}</tspan>', "days with a contribution"),
-                 (f'{best["count"]}', f"on the busiest day, {best_when}"),
-                 (f'{lng}<tspan font-style="italic" font-size="30"> {"day" if lng == 1 else "days"}</tspan>',
-                  "longest streak" + (", still going" if cur and cur >= lng else ""))]
-    ry = y0 + 7*step + 44
-    b.append(f'<rect class="i"{at(1.1)} x="48" y="{ry:.1f}" width="{W-96}" height="1" fill="{RULE}"/>')
-    cw = (W - 96) / 4
-    for i, (big, sub) in enumerate(stats_row):
-        x = 48 + i*cw
-        b.append(f'<g class="u"{at(1.2 + i*.1)}><text x="{x:.1f}" y="{ry + 52:.1f}" font-family="{SERIF}" font-size="40" '
-                 f'letter-spacing="-.5" fill="{INK}">{big}</text><text x="{x+1:.1f}" y="{ry + 74:.1f}" '
-                 f'font-family="{SANS}" font-size="13.5" fill="{INK_SOFT}">{escape(sub)}</text></g>')
-    label = (f"Contribution graph for {today.year}, January to December, in {ACCENT_WORD}. "
-             f"{total:,} contributions, {active} of {len(past)} days so far with a contribution, "
-             f"{best['count']} on the busiest day ({best_when}), longest streak {lng} days.")
-    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "mono"], label)
-
-# ---- this month ---------------------------------------------------------------
 MONTH_KINDS = [("commits", "commit", "commits"), ("pull_requests", "pull request", "pull requests"),
                ("reviews", "review", "reviews"), ("issues", "issue", "issues"),
                ("repos", "new repo", "new repos"), ("other", "other", "other")]
-
-
-def month_card(data):
-    import calendar
-    days = data["days"]
-    ref = datetime.date.fromisoformat(days[-1]["date"])
-    ym = ref.strftime("%Y-%m")
-    mdays = {d["date"]: d["count"] for d in days if d["date"].startswith(ym)}
-    total = sum(mdays.values())
-    ndays = calendar.monthrange(ref.year, ref.month)[1]
-    mname = ref.strftime("%B")
-    m = data.get("month") or {}
-    counts = dict(m["counts"]) if m.get("month") == ym else None
-    prev = dict((m.get("prev") or {}).get("counts") or {}) if counts else None
-    pname = datetime.date.fromisoformat(m["prev"]["month"] + "-01").strftime("%b") if prev else ""
-    monthly = {x["month"]: x["count"] for x in data["stats"]["monthly"]}
-
-    def with_other(c, cal_total):
-        # The calendar total is the one every card shows; whatever GitHub
-        # doesn't break down by type (private repos it hides, or anything the
-        # five types miss) goes in "other", so the columns always add up to it.
-        known = sum(c.get(k, 0) for k, _, _ in MONTH_KINDS[:5])
-        c["other"] = max(0, (cal_total if cal_total is not None else known) - known)
-        return c
-    if counts:
-        counts = with_other(counts, total)
-    if prev:
-        prev = with_other(prev, monthly.get(m["prev"]["month"]))
-
-    h = 372
-    b = [card(W, h)]
-    b.append(f'<text class="u" x="44" y="62" font-family="{MONO}" font-size="12" letter-spacing="1.8" '
-             f'fill="{INK_SOFT}">CONTRIBUTIONS THIS MONTH</text>')
-    b.append(f'<text class="u"{at(.05)} x="{W-44}" y="62" text-anchor="end" font-family="{MONO}" font-size="12" '
-             f'letter-spacing="1.8" fill="{MUTED}">DAY {ref.day} OF {ndays}</text>')
-    b.append(f'<text class="u"{at(.1)} x="40" y="122" font-family="{SERIF}" font-size="66" letter-spacing="-1" '
-             f'fill="{INK}">{total:,} <tspan font-style="italic" fill="{ACCENT}">in {mname}</tspan></text>')
-    prev_total = next((x["count"] for x in data["stats"]["monthly"]
-                       if x["month"] == (ref.replace(day=1) - datetime.timedelta(days=1)).strftime("%Y-%m")), None)
-    if prev_total is not None:
-        pm = (ref.replace(day=1) - datetime.timedelta(days=1)).strftime("%B")
-        b.append(f'<text class="u"{at(.2)} x="{W-44}" y="116" text-anchor="end" font-family="{SANS}" '
-                 f'font-size="14.5" fill="{INK_SOFT}">{prev_total:,} in all of {pm}</text>')
-
-    # one bar per day of the month; days still to come are faint stubs
-    bx, bw, base, ceil = 44, W - 88, 226, 164
-    slot = bw / ndays
-    peak_day = max(mdays, key=lambda k: mdays[k]) if total else None
-    peak = max(list(mdays.values()) + [1])
-    for i in range(ndays):
-        date = f"{ym}-{i+1:02d}"
-        x = bx + i*slot + slot*0.15
-        if date not in mdays:
-            b.append(f'<rect class="i"{at(.4 + i*.02)} x="{x:.1f}" y="{base-3}" width="{slot*0.7:.1f}" height="3" '
-                     f'rx="1.5" fill="{EMPTY}"/>')
-            continue
-        c = mdays[date]
-        bh = max(3, c / peak * (base - ceil))
-        fill = ACCENT if date == peak_day else INK if c else GREY_BAR
-        b.append(f'<rect class="b"{at(.4 + i*.02)} x="{x:.1f}" y="{base-bh:.1f}" width="{slot*0.7:.1f}" '
-                 f'height="{bh:.1f}" rx="2.5" fill="{fill}"><title>{c} on {date}</title></rect>')
-        if date == peak_day:
-            b.append(f'<text class="i"{at(1.2)} x="{x + slot*0.35:.1f}" y="{base-bh-8:.1f}" text-anchor="middle" '
-                     f'font-family="{MONO}" font-size="11.5" fill="{ACCENT}">{c}</text>')
-    for d in sorted({1, 10, 20, ndays}):
-        b.append(f'<text class="i"{at(.8)} x="{bx + (d-1)*slot + slot*0.5:.1f}" y="{base+20}" text-anchor="middle" '
-                 f'font-family="{MONO}" font-size="11" fill="{MUTED}">{d}</text>')
-    # the breakdown by type, with last month's count beside each
-    by_type = type_counts(data, ym, total)
-    row, row_text = type_row(by_type, prev, pname, h - GAP - 64)
-    b.append(row)
-
-    label = f"{total} contributions in {mname} so far (day {ref.day} of {ndays})" + (f": {row_text}." if row_text else ".")
-    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "mono"], label)
-
-
-# ---- contribution types --------------------------------------------------------
-# Commits carry the accent orange; the other kinds use the rest of the brand
-# colours, and new repos are yellow stars so they read by shape too.
-def waffle_types():
-    return {"commit": ("commit", "commits", ACCENT, "commits"),
-            "pr": ("pull request", "pull requests", INK, "pull_requests"),
-            "review": ("review", "reviews", REVIEW, "reviews"),
-            "issue": ("issue", "issues", ISSUE, "issues"),
-            "repo": ("new repo", "new repos", COLORS["learn"], "repos"),  # drawn as a star
-            "other": ("other", "other", "none", None)}  # drawn as an outline: time unknown
-
-
-def star(cx, cy, r, fill, extra=""):
-    """A five-pointed star centred on (cx, cy) with outer radius r."""
-    import math
-    pts = []
-    for i in range(10):
-        rad = r if i % 2 == 0 else r * 0.45
-        a = -math.pi / 2 + i * math.pi / 5
-        pts.append(f"{cx + rad*math.cos(a):.1f},{cy + rad*math.sin(a):.1f}")
-    return f'<polygon points="{" ".join(pts)}" fill="{fill}" stroke-linejoin="round"{extra}/>'
 
 
 def type_counts(data, ym, total):
@@ -460,160 +1034,6 @@ def type_counts(data, ym, total):
     return counts
 
 
-def type_row(counts, prev, pname, yl):
-    """One column per contribution type: swatch and name, the count, and last month's."""
-    b = []
-    keys = [k for k in WAFFLE_TYPES if counts.get(k)]
-    colw = (W - 88) / max(1, len(keys))
-    for i, k in enumerate(keys):
-        one, many, col, field = WAFFLE_TYPES[k]
-        n = counts[k]
-        cx = 44 + i*colw
-        swatch = f' stroke="{GREY_BAR}" stroke-dasharray="2 2"' if k == "other" else ""
-        mark = (star(cx + 5, yl - 4.5, 7, col) if k == "repo" else
-                f'<rect x="{cx:.1f}" y="{yl-10}" width="10" height="10" rx="2" fill="{col}"{swatch}/>')
-        b.append(f'<g class="u"{at(.8 + i*.08)}>{mark}'
-                 f'<text x="{cx+18:.1f}" y="{yl}" font-family="{SANS}" font-size="14.5" fill="{INK_SOFT}">'
-                 f'{escape(one if n == 1 else many)}</text>'
-                 f'<text x="{cx:.1f}" y="{yl+34}" font-family="{SERIF}" font-size="32" fill="{INK}">{n:,}</text>')
-        if prev is not None and field:
-            p = prev.get(field, 0)
-            up = n > p
-            b.append(f'<text x="{cx + 14 + len(f"{n:,}")*15:.1f}" y="{yl+33}" font-family="{MONO}" font-size="11" '
-                     f'fill="{ACCENT if up else MUTED}">{"↑ " if up else ""}{pname} {p:,}</text>')
-        b.append("</g>")
-    text = ", ".join(f"{counts[k]} {WAFFLE_TYPES[k][0] if counts[k] == 1 else WAFFLE_TYPES[k][1]}" for k in keys)
-    return "".join(b), text
-
-
-# ---- the rise: month by month, with the running total -------------------------
-# Monthly bars (the quiet months grey, the months since the turn in orange, a
-# dashed line for the usual month) under the running
-# total as a share of the year, which turns orange where most of the year began.
-def rise_card(data):
-    # The bars run January to December of this year, with the months to come left
-    # empty. "Usual" and "last month" look back over the 11 months before this
-    # one, so they still mean something in January.
-    ref = datetime.date.fromisoformat(data["days"][-1]["date"])
-    counts = [0] * ref.month
-    for d in data["days"]:
-        if d["date"][:4] == str(ref.year):
-            counts[int(d["date"][5:7]) - 1] += d["count"]
-    year = sum(counts) or 1
-    recent = [m["count"] for m in data["stats"]["monthly"][:-1]]
-    cur, prev = counts[-1], recent[-1]
-    usual = statistics.median(recent) or 1
-    record = cur > max(recent)
-    mname = ref.strftime("%B")
-    pname = datetime.date.fromisoformat(data["stats"]["monthly"][-2]["month"] + "-01").strftime("%B")
-    # the turn: the latest month that more than half the year came after
-    turn = next(i for i in range(len(counts) - 1, -1, -1) if sum(counts[i:]) >= year * .5)
-    turn_name = datetime.date(ref.year, turn + 1, 1).strftime("%B")
-    since = round(100 * sum(counts[turn:]) / year)
-
-    h = 452
-    b = [card(W, h)]
-    b.append(eyebrow(48, 64, f"{ref.year} MONTH BY MONTH · AND THE RUNNING TOTAL"))
-    lead, ital = (f"{mname},", "my biggest yet") if record else (f"{mname} so far,", "climbing")
-    b.append(f'<text class="u"{at(.1)} x="40" y="120" font-family="{SERIF}" font-size="56" letter-spacing="-1" '
-             f'fill="{INK}">{lead} <tspan font-style="italic" fill="{ACCENT}">{ital}</tspan></text>')
-
-    bx, bw, base, top = 44, 552, h - GAP - 48, 176
-    slot = bw / 12
-    peak = max(counts)
-    Y = lambda v: base - v / peak * (base - top) * .42  # bars keep to the lower part; the line rises above them
-    b.append(f'<rect x="{bx}" y="{base}" width="{bw}" height="1" fill="{RULE}"/>')
-    for i, c in enumerate(counts):
-        x, w = bx + i*slot + slot*.14, slot*.72
-        last = i == len(counts) - 1
-        fill = ACCENT if last else SHADES[2] if i >= turn else GREY_BAR
-        bh = max(3, base - Y(c))
-        b.append(f'<rect class="b"{at(.3 + i*.05)} x="{x:.1f}" y="{base-bh:.1f}" width="{w:.1f}" height="{bh:.1f}" '
-                 f'rx="4" fill="{fill}"><title>{c} in {datetime.date(ref.year, i + 1, 1):%B}</title></rect>')
-        if i >= len(counts) - 2:
-            b.append(f'<text class="i"{at(1)} x="{x + w/2:.1f}" y="{base-bh+18:.1f}" text-anchor="middle" '
-                     f'font-family="{MONO}" font-size="11.5" fill="{PAPER if last else INK}">{c}</text>')
-        mon = datetime.date(ref.year, i + 1, 1).strftime("%b")
-        b.append(f'<text class="i"{at(.8)} x="{x + w/2:.1f}" y="{base+20}" text-anchor="middle" font-family="{MONO}" '
-                 f'font-size="11" fill="{ACCENT if last else MUTED}">{mon}</text>')
-    for i in range(len(counts), 12):  # months still to come: an empty place on the axis
-        x, w = bx + i*slot + slot*.14, slot*.72
-        b.append(f'<rect class="i"{at(.9)} x="{x:.1f}" y="{base-3}" width="{w:.1f}" height="3" rx="1.5" fill="{EMPTY}"/>'
-                 f'<text class="i"{at(.8)} x="{x + w/2:.1f}" y="{base+20}" text-anchor="middle" font-family="{MONO}" '
-                 f'font-size="11" fill="{MUTED}" opacity=".5">{datetime.date(ref.year, i + 1, 1):%b}</text>')
-    b.append(f'<path class="i"{at(1.1)} d="M{bx},{Y(usual):.1f} H{bx + turn*slot:.1f}" stroke="{MUTED}" '
-             f'stroke-width="1.2" stroke-dasharray="3 4"/><text class="i"{at(1.2)} x="{bx}" y="{Y(usual)-8:.1f}" '
-             f'font-family="{MONO}" font-size="10.5" fill="{MUTED}">USUAL MONTH · {usual:g}</text>')
-
-    # the running total, as a share of the year, on its own 0-100% scale: a point at the end of each month
-    ltop = top
-    L = lambda share: base - share * (base - ltop)
-    run, pts = 0, [(bx, base)]
-    for i, c in enumerate(counts):
-        run += c
-        pts.append((bx + (i + 1)*slot, L(run / year)))
-    fmt = lambda ps: " ".join(f"{x:.1f},{y:.1f}" for x, y in ps)
-    quiet, climb = pts[:turn + 1], pts[turn:]
-    b.append(f'<defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ACCENT}" '
-             f'stop-opacity=".30"/><stop offset="1" stop-color="{ACCENT}" stop-opacity="0"/></linearGradient></defs>')
-    b.append(f'<polygon class="i"{at(2.2)} points="{climb[0][0]:.1f},{base} {fmt(climb)} {climb[-1][0]:.1f},{base}" '
-             f'fill="url(#rg)"/>')
-    b.append(f'<polyline class="draw"{at(1.3)} pathLength="1" points="{fmt(quiet)}" fill="none" stroke="{INK}" '
-             f'stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>')
-    b.append(f'<polyline class="draw"{at(2.0)} pathLength="1" points="{fmt(climb)}" fill="none" stroke="{ACCENT}" '
-             f'stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>')
-    tx, ty = pts[turn]
-    before = round(100 * sum(counts[:turn]) / year)
-    for (x, y), txt, anchor, dx, dy in (((tx, ty), f"{before}% by 1 {turn_name[:3]}", "end", -10, -8),
-                                        (pts[-1], "100%", "end", -10, -6)):
-        b.append(f'<circle class="d"{at(2.4)} cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{ACCENT}" stroke="{PAPER}" '
-                 f'stroke-width="2"/><text class="i"{at(2.5)} x="{x+dx:.1f}" y="{y+dy:.1f}" text-anchor="{anchor}" '
-                 f'font-family="{MONO}" font-size="11" fill="{ACCENT}">{txt}</text>')
-    # a tiny key for the line
-    b.append(f'<g class="i"{at(2.5)}><path d="M{bx},{ltop - 18} h9" stroke="{INK}" stroke-width="2"/><path d="M{bx + 9},{ltop - 18} h9" stroke="{ACCENT}" stroke-width="2.5"/>'
-             f'<text x="{bx + 24}" y="{ltop - 14}" font-family="{MONO}" font-size="10.5" fill="{MUTED}">'
-             f'RUNNING TOTAL</text></g>')
-
-    rows = [(f'{cur/usual:.0f}<tspan font-style="italic">×</tspan>', f"my usual month ({usual:g})"),
-            (f'{since}<tspan fill="{MUTED}">%</tspan>', f"of my year came since 1 {turn_name}"),
-            (f'+{round(100*(cur-prev)/prev)}<tspan fill="{MUTED}">%</tspan>', f"on all of {pname}, already")]
-    for i, (big, sub) in enumerate(rows):
-        y = 124 + i*118
-        b.append(f'<g class="u"{at(.5 + i*.15)}><text x="640" y="{y}" font-family="{SERIF}" font-size="44" '
-                 f'letter-spacing="-.5" fill="{INK}">{big}</text><text x="641" y="{y+25}" font-family="{SANS}" '
-                 f'font-size="14.5" fill="{INK_SOFT}">{escape(sub)}</text></g>')
-        if i < 2:
-            b.append(f'<rect class="i"{at(.7 + i*.15)} x="640" y="{y+60}" width="196" height="1" fill="{RULE}"/>')
-    label = (f"Contributions by month, with the running total. {mname}: {cur} so far, {cur/usual:.0f} times my usual "
-             f"month of {usual:g}; {since}% of the past year came since 1 {turn_name}.")
-    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "mono"], label)
-
-
-
-# ---- tiles ------------------------------------------------------------------
-def tile(i, label, key, big, word, blurb):
-    h = 222
-    color = COLORS[key]
-    ink = TILE_INK[key]
-    w = TILE_W - 8
-    b = [f'<g transform="translate({4 if i else 0} 0)">',
-         f'<defs><clipPath id="c{i}"><rect width="{w:.3f}" height="{h-GAP}" rx="14"/></clipPath></defs>',
-         f'<g class="drop"{at(.2 + i*.18)}>',
-         f'<rect width="{w:.3f}" height="{h-GAP}" rx="14" fill="{color}"/>',
-         f'<g clip-path="url(#c{i})"><rect class="shine" style="animation-delay:{2 + i*1.6}s" x="0" y="-20" '
-         f'width="60" height="{h+40}" fill="#ffffff" opacity=".16"/></g>',
-         f'<text x="24" y="40" font-family="{MONO}" font-size="12" letter-spacing="1.8" fill="{ink}" opacity=".85">'
-         f'{escape(label)}</text>',
-         f'<text x="22" y="112" font-family="{SERIF}" font-size="62" letter-spacing="-1" fill="{ink}">{escape(big)} '
-         f'<tspan font-style="italic" font-size="34">{escape(word)}</tspan></text>']
-    for j, ln in enumerate(wrap(blurb, 32)):
-        b.append(f'<text x="24" y="{150 + j*20}" font-family="{SANS}" font-size="14" fill="{ink}" opacity=".88">'
-                 f'{escape(ln)}</text>')
-    b.append("</g></g>")
-    return svg(TILE_W, h, "".join(b), ["serif", "serif-i", "sans", "mono"], f"{label}: {big} {word}. {blurb}")
-
-
-# ---- when I work: weekday x hour ---------------------------------------------
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 PARTS = {"late nights": [22, 23, 0, 1, 2, 3, 4], "mornings": [5, 6, 7, 8, 9, 10, 11],
          "afternoons": [12, 13, 14, 15, 16, 17], "evenings": [18, 19, 20, 21]}
@@ -638,116 +1058,6 @@ def week_grid(data):
             grid[t.weekday()][t.hour] += 1
     mname = datetime.date.fromisoformat(ym + "-01").strftime("%B")
     return grid, mname.upper(), f"in {mname} so far"
-
-
-def week_card(data):
-    grid, span_tag, span = week_grid(data)
-    tz = data.get("tz_offset", 7)
-    tzs = f"UTC{'+' if tz >= 0 else '-'}{abs(tz)}"
-    total = sum(map(sum, grid))
-    h = 400
-    b = [card(W, h)]
-    b.append(f'<text class="u" x="44" y="62" font-family="{MONO}" font-size="12" letter-spacing="1.8" '
-             f'fill="{INK_SOFT}">WHEN I WORK · {span_tag} · {tzs}</text>')
-
-    # the headline: weekdays or weekends (per day, so 5 vs 2 is fair), and the busiest part of the day
-    wk, we = sum(sum(r) for r in grid[:5]), sum(sum(r) for r in grid[5:])
-    part = max(PARTS, key=lambda p: sum(r[x] for r in grid for x in PARTS[p]) / len(PARTS[p]))  # per hour
-    lean = (we / 2) / (wk / 5) if wk else 9  # per weekend day vs per weekday
-    if lean > 1.2:
-        phrase = f"weekend {part}"
-    elif lean < 1 / 1.2:
-        phrase = f"{'weeknight' if part in ('evenings', 'late nights') else 'weekday'} {part}"
-    else:  # close enough that neither side owns it
-        phrase = f"{part}, all week"
-    phrase = phrase if total else "contributions"
-    lead = "Mostly" if total else "Waiting for"
-    fs = min(60, 560 / (len(f"{lead} {phrase}") * 0.37))
-    b.append(f'<text class="u"{at(.1)} x="40" y="122" font-family="{SERIF}" font-size="{fs:.0f}" letter-spacing="-1" '
-             f'fill="{INK}">{lead} <tspan font-style="italic" fill="{ACCENT}">{phrase}</tspan></text>')
-
-    # the grid, shaded like the heatmap, with a rule between weekdays and the weekend
-    nz = sorted(c for r in grid for c in r if c)
-    cuts = [nz[int(len(nz) * q)] for q in (.2, .45, .7, .9)] if nz else [1, 2, 3, 4]
-    gx, gy, step = 88, 184, 21.6
-    # the colour key, like the heatmap's: right-aligned over the grid
-    kx = gx + 24*step - 2.6 - 6*14 - 30
-    b.append(f'<g class="i"{at(.2)}><text x="{kx-8:.1f}" y="164" text-anchor="end" font-family="{MONO}" '
-             f'font-size="11" fill="{MUTED}">less</text>')
-    for i, c in enumerate(SHADES):
-        b.append(f'<rect x="{kx + i*14:.1f}" y="155" width="10" height="10" rx="2" fill="{c}"/>')
-    b.append(f'<text x="{kx + 6*14 + 2:.1f}" y="164" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>')
-    cell = step * .8
-    for d in range(7):
-        b.append(f'<text class="i"{at(.2)} x="{gx-12}" y="{gy + d*step + cell*.75:.1f}" text-anchor="end" '
-                 f'font-family="{MONO}" font-size="11" fill="{MUTED}">{WEEKDAYS[d][:3]}</text>')
-        for x in range(24):
-            c = grid[d][x]
-            b.append(f'<rect class="d"{at(.3 + x*.025 + d*.02)} x="{gx + x*step:.1f}" y="{gy + d*step:.1f}" '
-                     f'width="{cell:.1f}" height="{cell:.1f}" rx="3" fill="{SHADES[level_of(c, cuts)]}">'
-                     f'<title>{c} on {WEEKDAYS[d]}s at {hour_label(x)}</title></rect>')
-    b.append(f'<rect class="i"{at(.9)} x="{gx-4}" y="{gy + 5*step - step*.1:.1f}" width="{24*step:.1f}" '
-             f'height="1" fill="{INK}" opacity=".85"/>')
-    for x in (0, 6, 12, 18, 23):
-        b.append(f'<text class="i"{at(.8)} x="{gx + x*step + cell/2:.1f}" y="{gy + 7*step + 16:.1f}" '
-                 f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">{x:02d}</text>')
-
-    # three numbers on the right, laid out like the other stat columns
-    by_hour = [sum(r[x] for r in grid) for x in range(24)]
-    bh = max(range(24), key=lambda x: by_hour[x])
-    best_day = max(range(7), key=lambda d: sum(grid[d]))
-    weekend = round(100 * we / total) if total else 0
-    num, ampm = hour_label(bh).split()
-    rows = [(f'{num} <tspan font-style="italic">{ampm}</tspan>',
-             f"my busiest hour, {by_hour[bh]} contributions"),
-            (WEEKDAYS[best_day], "my busiest day of the week"),
-            (f'{weekend}<tspan fill="{MUTED}">%</tspan>', "on weekends")]
-    rx = 640
-    for i, (big, sub) in enumerate(rows):
-        y = 120 + i*104
-        b.append(f'<g class="u"{at(.5 + i*.15)}><text x="{rx}" y="{y}" font-family="{SERIF}" font-size="44" '
-                 f'letter-spacing="-.5" fill="{INK}">{big}</text><text x="{rx+1}" y="{y+25}" font-family="{SANS}" '
-                 f'font-size="14.5" fill="{INK_SOFT}">{escape(sub)}</text></g>')
-        if i < 2:
-            b.append(f'<rect class="i"{at(.7 + i*.15)} x="{rx}" y="{y+48}" width="196" height="1" fill="{RULE}"/>')
-    label = (f"When I work, by weekday and hour ({tzs}), {span}: {lead} {phrase}. "
-             f"Busiest hour {hour_label(bh)}, busiest day {WEEKDAYS[best_day]}, "
-             f"{weekend}% on weekends, {total} contributions with a known time.")
-    return svg(W, h, "".join(b), ["serif", "serif-i", "sans", "mono"], label)
-
-
-
-# ---- words from commit messages --------------------------------------------------
-def words_card(data):
-    words = data.get("words") or []
-    h = 176
-    b = [card(W, h)]
-    scope = "THIS MONTH" if data.get("words_include_private") else "PUBLIC REPOS · THIS MONTH"
-    b.append(f'<text class="u" x="44" y="62" font-family="{MONO}" font-size="12" letter-spacing="1.8" '
-             f'fill="{INK_SOFT}">WHAT MY COMMIT MESSAGES SAY</text>')
-    b.append(f'<text class="u" x="{W-44}" y="62" text-anchor="end" font-family="{MONO}" font-size="12" '
-             f'letter-spacing="1.8" fill="{MUTED}">{scope}</text>')
-    if not words:
-        b.append(f'<text x="44" y="124" font-family="{SERIF}" font-style="italic" font-size="40" fill="{MUTED}">'
-                 f'No commits yet this month</text>')
-        return svg(W, h, "".join(b), ["serif-i", "mono"], "No commit messages yet this month")
-    mx = words[0][1]
-    x, y = 44, 124
-    shown = []
-    for i, (w, n) in enumerate(words):
-        fs = 18 + 38 * (n / mx)
-        wpx = len(w) * fs * 0.40 + 10 + len(str(n)) * 7
-        if x + wpx > W - 44:
-            continue  # one line only: skip a word that doesn't fit, try the next
-        col = ACCENT if i == 0 else INK if n >= max(2, mx * .3) else MUTED
-        style = "italic" if i % 3 == 1 else "normal"
-        b.append(f'<text class="u"{at(.1 + i*.05)} x="{x:.1f}" y="{y}" font-family="{SERIF}" font-style="{style}" '
-                 f'font-size="{fs:.0f}" fill="{col}">{escape(w)}<tspan font-family="{MONO}" font-size="11" '
-                 f'fill="{MUTED}" dy="-{fs*.45:.0f}"> {n}</tspan></text>')
-        shown.append(f"{w} ({n})")
-        x += wpx + 24
-    return svg(W, h, "".join(b), ["serif", "serif-i", "mono"],
-               "Most used words in this month's commit messages: " + ", ".join(shown))
 
 
 
@@ -778,24 +1088,20 @@ def card_url(name):
 
 
 def readme_block(data):
-    def img(src, alt, width="100%"):
+    def img(src, alt):
         dark = src.replace(".svg", "-dark.svg")
         return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{card_url(dark)}" />'
-                f'<img src="{card_url(src)}" width="{width}" alt="{escape(alt)}" /></picture>')
-    third = "33.333%"
+                f'<img src="{card_url(src)}" width="100%" alt="{escape(alt)}" /></picture>')
+    days = data.get("days") or []
+    year = days[-1]["date"][:4] if days else str(datetime.date.today().year)
+    total = (data.get("stats") or {}).get("total", 0)
     lines = [
         "<!-- cards:start (generated by scripts/render_cards.py; edit the script, not this block) -->",
         '<div align="center">',
-        # who I am: intro and status, then what I work on
-        f'<a href="{LINK_URL}">{img("hero.svg", f"{FIRST} {LAST}. {EYEBROW.capitalize()}.")}</a><br>',
-        "".join(img(f"{t[0]}.svg", f"{t[1]}: {t[3]} {t[4]}", third) for t in TILES) + "<br>",
-        # the year: every day, then month by month
-        img("heatmap.svg", f"Contribution graph for the year, January to December, in {ACCENT_WORD}, with the year's totals") + "<br>",
-        img("rise.svg", "Contributions month by month, with the running total for the year") + "<br>",
-        # this month, zooming in: day by day and by type, when I work, in words
-        img("month.svg", "This month: contributions by day") + "<br>",
-        img("week.svg", "When I work: contributions by weekday and hour of day") + "<br>",
-        img("words.svg", "Most used words in this month's commit messages"),
+        f'<a href="{LINK_URL}">{img("cover.svg", f"{FIRST} {LAST}, {TAGLINE}")}</a><br>',
+        img("orbit.svg", f"{total:,} contributions in {year}, one square per day") + "<br>",
+        img("climb.svg", "Contributions month by month and this month day by day") + "<br>",
+        img("rhythm.svg", "When I commit, by weekday and hour, and the words I use most"),
         "</div>",
         "",
         '<p align="center">',
@@ -805,17 +1111,18 @@ def readme_block(data):
         "<!-- cards:end -->",
     ]
     block = "\n".join(lines)
-    text = open(README).read()
+    with open(README, encoding="utf-8") as f:
+        text = f.read()
     new = re.sub(r"<!-- cards:start.*?<!-- cards:end -->", lambda _: block, text, flags=re.S)
     if "<!-- cards:start" not in text:
         new = block + "\n\n" + text
-    with open(README, "w") as f:
+    with open(README, "w", encoding="utf-8") as f:
         f.write(new)
     print("updated README.md card block")
 
 
 def main():
-    with open(DATA) as f:
+    with open(DATA, encoding="utf-8") as f:
         data = json.load(f)
     for old in os.listdir(OUT) if os.path.isdir(OUT) else []:
         if old.endswith(".svg"):
@@ -823,14 +1130,10 @@ def main():
     for theme in THEMES:
         use_theme(theme)
         sfx = "" if theme == "light" else f"-{theme}"
-        write(f"hero{sfx}.svg", hero(data))
-        write(f"heatmap{sfx}.svg", heatmap(data))
-        write(f"month{sfx}.svg", month_card(data))
-        write(f"rise{sfx}.svg", rise_card(data))
-        for i, t in enumerate(TILES):
-            write(f"{t[0]}{sfx}.svg", tile(i, *t[1:]))
-        write(f"week{sfx}.svg", week_card(data))
-        write(f"words{sfx}.svg", words_card(data))
+        write(f"cover{sfx}.svg", cover(data))
+        write(f"orbit{sfx}.svg", orbit_card(data))
+        write(f"climb{sfx}.svg", climb_card(data))
+        write(f"rhythm{sfx}.svg", rhythm_card(data))
     # footer links have a transparent background, so one version serves both themes
     use_theme("light")
     for i, (t, _) in enumerate(FOOTER_LINKS):
