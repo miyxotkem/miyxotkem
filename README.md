@@ -2,8 +2,8 @@
 <div align="center">
 <a href="https://thinhphatho.pages.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="./cards/cover-dark.svg?v=b42f8196" /><img src="./cards/cover.svg?v=100e250c" width="100%" alt="Thinh Phat Ho, builds machines that see" /></picture></a><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/orbit-dark.svg?v=d0c97abf" /><img src="./cards/orbit.svg?v=4242ff19" width="100%" alt="1,008 contributions in 2026, one square per day" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/climb-dark.svg?v=0614a74e" /><img src="./cards/climb.svg?v=3dfbad30" width="100%" alt="Contributions month by month and this month day by day" /></picture><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rhythm-dark.svg?v=6100d26e" /><img src="./cards/rhythm.svg?v=f6f790be" width="100%" alt="When I commit, by weekday and hour, and the words I use most" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/climb-dark.svg?v=f909f0e6" /><img src="./cards/climb.svg?v=797d4b30" width="100%" alt="Contributions month by month and this month day by day" /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rhythm-dark.svg?v=d2b73438" /><img src="./cards/rhythm.svg?v=43616d65" width="100%" alt="When I commit, by weekday and hour, and the words I use most" /></picture>
 </div>
 
 <p align="center">
