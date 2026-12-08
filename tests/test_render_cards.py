@@ -503,17 +503,15 @@ class TestTask4ClimbCard(unittest.TestCase):
         self.assertEqual(len(month_rects), 11)
         light = render_cards.THEMES["light"]
         self.assertEqual(month_rects[0].attrib.get("fill"), light["MUSTARD"])
-        self.assertEqual(month_rects[1].attrib.get("fill"), light["EMPTY"])  # Feb has 0 commits
         self.assertEqual(month_rects[-1].attrib.get("fill"), light["BLUE"])
 
-        # Running total line, comet, end dot, and italic total label (5+7+17+21+10+45+2+11+148+407 = 673)
+        # Running total line, comet and end dot; no total label
         polylines = root.findall(f".//{SVG_NS}polyline")
         self.assertEqual(len(polylines), 1)
         self.assertIn("draw", (polylines[0].attrib.get("class") or "").split())
         self.assertEqual(len(_path_points(polylines[0].attrib["points"])), 11)
         self.assertEqual(len(root.findall(f".//{SVG_NS}circle")), 3)
-        self.assertIn(">673<", out)
-        self.assertIn("total", out)
+        self.assertNotIn("</tspan> total</text>", out)
 
         # Day columns: November has 30 days
         days_g = next(
@@ -548,20 +546,12 @@ class TestTask4ClimbCard(unittest.TestCase):
         self.assertEqual(len(month_rects), 1)
         self.assertEqual(month_rects[0].attrib.get("fill"), render_cards.THEMES["light"]["BLUE"])
 
-        # Line degrades to end dot only; total label sits inside the card to the right of the dot
+        # Line degrades to end dot only, with no total label
         self.assertEqual(len(root.findall(f".//{SVG_NS}polyline")), 0)
         dots = root.findall(f".//{SVG_NS}circle")
         self.assertEqual(len(dots), 2)
         self.assertEqual(dots[0].attrib["cx"], dots[1].attrib["cx"])
         self.assertEqual(dots[0].attrib["cy"], dots[1].attrib["cy"])
-        dot_cx = float(dots[0].attrib["cx"])
-        total_txt = next(
-            el for el in root.iter(f"{SVG_NS}text")
-            if re.match(r"^[\d,]+\s+total$", "".join(el.itertext()).strip())
-        )
-        self.assertEqual(total_txt.attrib.get("text-anchor"), "start")
-        self.assertGreater(float(total_txt.attrib["x"]), dot_cx)
-        self.assertLess(float(total_txt.attrib["x"]), 880)
 
         days_g = next(
             el for el in root.iter(f"{SVG_NS}g") if "climb-days" in (el.attrib.get("class") or "").split()

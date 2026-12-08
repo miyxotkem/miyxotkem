@@ -540,7 +540,7 @@ def _local_date(stamp, tz):
 
 
 def climb_card(data):
-    """Editorial climb card: left Jan-to-current monthly commits + running total, right daily stacked types."""
+    """Editorial climb card: left Jan-to-current monthly contributions + running line, right daily stacked types."""
     card_h = 360
     h = card_h + GAP
     days = data.get("days") or []
@@ -555,18 +555,13 @@ def climb_card(data):
     top, base = 120, 264
     chart_h = base - top
 
-    mc = data.get("month_commits")
-    if mc is not None:
-        mcounts = [mc.get(f"{ref.year}-{m:02d}", 0) for m in range(1, ref.month + 1)]
-        left_cap = f"{ref.year} · commits per month, running total"
-    else:
-        mcounts = [0] * ref.month
-        for d in days:
-            if d["date"][:4] == str(ref.year):
-                idx = int(d["date"][5:7]) - 1
-                if 0 <= idx < ref.month:
-                    mcounts[idx] += d["count"]
-        left_cap = f"{ref.year} · contributions per month, running total"
+    mcounts = [0] * ref.month
+    for d in days:
+        if d["date"][:4] == str(ref.year):
+            idx = int(d["date"][5:7]) - 1
+            if 0 <= idx < ref.month:
+                mcounts[idx] += d["count"]
+    left_cap = f"{ref.year} · contributions per month, running total"
 
     b = [
         card(W, h),
@@ -667,15 +662,6 @@ def climb_card(data):
         f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>'
     )
     b.append(f'<circle class="d"{at(dot_delay)} cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="{INK}"/>')
-    if ref.month <= 2:
-        tx, ty, anchor = ex + 9, (ey - 6 if tot_m == 0 else ey + 4), "start"
-    else:
-        tx, ty, anchor = ex - 8, ey - 8, "end"
-    b.append(
-        f'<text class="i"{at(dot_delay + 0.05)} x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}" '
-        f'font-family="{SERIF}" font-size="17" fill="{INK}">'
-        f'<tspan font-style="italic">{tot_m:,}</tspan> total</text>'
-    )
 
     # Right: this month day-by-day stacked by type + legend with last-month comparison
     mdays = {d["date"]: d["count"] for d in days if d["date"].startswith(ym)}
