@@ -794,7 +794,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
     REMOVED_IDLE = {"sweep", "breathe", "wave", "bob", "band-breathe"}
     CARD_IDLE = {
         "cover": ("float", "drift"),
-        "climb": ("pulse", "beat"),
+        "climb": ("beat",),
         "rhythm": ("underline", "ping"),
     }
 
@@ -808,7 +808,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
             "climb": render_cards.climb_card,
             "rhythm": render_cards.rhythm_card,
         }
-        all_idle = {c for cls_list in self.CARD_IDLE.values() for c in cls_list} | {"beat", "comet"}
+        all_idle = {c for cls_list in self.CARD_IDLE.values() for c in cls_list} | {"beat", "comet", "pulse"}
         for theme in ("light", "dark"):
             render_cards.use_theme(theme)
             for name, fn in builders.items():
@@ -849,6 +849,8 @@ class TestTask7IdleAnimations(unittest.TestCase):
                 if name == "climb":
                     self.assertIn("comet", seen_classes, f"climb ({theme}): missing .comet")
                     self.assertIn(".comet", rm)
+                    self.assertIn("pulse", seen_classes, f"climb ({theme}): missing .pulse")
+                    self.assertIn(".pulse", rm)
 
     def test_climb_idle_elements(self):
         data = load_data()
@@ -896,10 +898,17 @@ class TestTask7IdleAnimations(unittest.TestCase):
         self.assertEqual(op_vals[-1], 0.0)
         self.assertIn(".comet", rm)
 
-        # The ring fires only when the comet lands: same 4.8s cycle, silent until 2.2/4.8 of it
-        self.assertRegex(css, r"\.pulse\{[^}]*4\.8s[^}]*infinite[^}]*\}")
-        kf = re.search(r"@keyframes pulse\{(.*?)\}\}", css).group(1)
-        self.assertRegex(kf, r"^0%,45\.8%\{[^}]*opacity:0")
+        # The ring fires only when the comet lands: SMIL on the comet's clock (begin, dur),
+        # silent until 2.2/4.8 of the cycle
+        self.assertNotIn("@keyframes pulse", css)
+        for anim in pulse.findall(f"{SVG_NS}animate"):
+            self.assertEqual(anim.attrib.get("begin"), motion.attrib["begin"])
+            self.assertEqual(anim.attrib.get("dur"), motion.attrib["dur"])
+            kt = [float(x) for x in anim.attrib["keyTimes"].split(";")]
+            self.assertAlmostEqual(kt[1], mkt[1], places=4)
+            vals = [float(x) for x in anim.attrib["values"].split(";")]
+            self.assertEqual(vals[0], vals[1])
+        self.assertIn(".pulse", rm)
 
         # Removed classes are absent
         # Today's column carries a blinking light

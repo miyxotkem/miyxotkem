@@ -116,7 +116,6 @@ CSS = """
 @keyframes flt{0%,100%{transform:none}33%{transform:translateY(-7px) rotate(1deg)}67%{transform:translateY(-4px) rotate(-1deg)}}
 @keyframes drift{0%,100%{transform:none}33%{transform:translate(4px,-4px) rotate(6deg)}67%{transform:translate(-4px,-2px) rotate(-6deg)}}
 @keyframes ping{0%{transform:scale(1);opacity:.55}80%,100%{transform:scale(2.6);opacity:0}}
-@keyframes pulse{0%,45.8%{transform:scale(1);opacity:0}46%{transform:scale(1);opacity:.6}75%,100%{transform:scale(4);opacity:0}}
 @keyframes underline{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}5%{stroke-dashoffset:0;opacity:1}16%{stroke-dashoffset:0;opacity:1}20%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes band{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
 @keyframes ldout{to{opacity:0;transform:translateY(-14px) scale(.92)}}
@@ -137,7 +136,6 @@ CSS = """
 .float{transform-box:fill-box;transform-origin:center;animation:flt 6s ease-in-out infinite}
 .drift{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite}
 .ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
-.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 4.8s ease-out infinite}
 .underline{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;animation:underline 10s ease-out infinite}
 .band{opacity:0;transform-box:fill-box;transform-origin:center;animation:band .7s cubic-bezier(.2,.75,.2,1) both}
 .ld{transform-box:fill-box;transform-origin:center;animation:ldout .45s ease-in 1s both}
@@ -631,6 +629,10 @@ def climb_card(data):
             f'{"JFMAMJJASOND"[i]}</text>'
         )
 
+    comet_dur = 4.8
+    kt_arr = _kt(2.2 / comet_dur)  # the comet lands on the tip here
+    kt_fire = _kt(2.21 / comet_dur)
+    kt_ring = _kt(3.6 / comet_dur)  # ring fully spread and faded
     if len(pts) >= 2:
         line_delay = 0.55 + ref.month * 0.07 + 0.08
         pts_str = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
@@ -639,8 +641,6 @@ def climb_card(data):
             f'fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
         )
         comet_path = "M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-        comet_dur = 4.8
-        kt_arr = _kt(2.2 / comet_dur)
         b.append(
             f'<circle class="comet" r="3" fill="{INK}" opacity="0">'
             f'<animateMotion path="{comet_path}" begin="3.2s" dur="{comet_dur:g}s" repeatCount="indefinite" '
@@ -657,9 +657,16 @@ def climb_card(data):
     b.append(peak_m_lbl)  # after the line, so the line passes behind it
 
     ex, ey = pts[-1]
+    # SMIL, not CSS: same clock and cycle as the comet, so the ring fires the moment it lands
+    ring = (f'begin="3.2s" dur="{comet_dur:g}s" repeatCount="indefinite" '
+            f'keyTimes="0;{kt_arr};{kt_fire};{kt_ring};1" calcMode="spline" '
+            f'keySplines="0 0 1 1;0 0 1 1;0.2 0.7 0.2 1;0 0 1 1"')
     b.append(
-        f'<circle class="pulse"{at(3.20)} cx="{ex:.1f}" cy="{ey:.1f}" r="4" '
-        f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>'
+        f'<circle class="pulse" cx="{ex:.1f}" cy="{ey:.1f}" r="4" '
+        f'fill="none" stroke="{INK}" stroke-width="1.5" opacity="0">'
+        f'<animate attributeName="r" values="4;4;4;16;16" {ring}/>'
+        f'<animate attributeName="opacity" values="0;0;0.6;0;0" {ring}/>'
+        f'</circle>'
     )
     b.append(f'<circle class="d"{at(dot_delay)} cx="{ex:.1f}" cy="{ey:.1f}" r="4" fill="{INK}"/>')
 
