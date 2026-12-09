@@ -85,9 +85,9 @@ jobs:
         if: github.event_name != 'push'
         run: |
           # Skip if another clock run (a cron backstop or a dispatch) is already waiting;
-          # it will carry the chain on.
+          # it will carry the chain on. Runs older than 6h are ghosts GitHub never started; ignore them.
           others=$(gh api "repos/${{ github.repository }}/actions/workflows/profile-cards.yml/runs?per_page=30" \
-            --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and .status != \"completed\" and .event != \"push\")] | length")
+            --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }} and .status != \"completed\" and .event != \"push\" and (.created_at | fromdateiso8601) > (now - 21600))] | length")
           if [ "$others" -gt 0 ]; then
             echo "another run is already queued; it takes over"
           else
