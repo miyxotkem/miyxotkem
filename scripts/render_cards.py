@@ -560,6 +560,7 @@ def climb_card(data):
             if 0 <= idx < ref.month:
                 mcounts[idx] += d["count"]
     left_cap = f"{ref.year} · contributions per month, running total"
+    m_total = sum(d["count"] for d in days if d["date"].startswith(ym))
 
     b = [
         card(W, h),
@@ -568,7 +569,7 @@ def climb_card(data):
         f'<text class="i"{at(0.45)} x="{lx}" y="100" font-family="{SANS}" font-size="12.5" fill="{MUTED}">'
         f'{escape(left_cap)}</text>',
         f'<text class="i"{at(0.45)} x="{rx}" y="100" font-family="{SANS}" font-size="12.5" fill="{MUTED}">'
-        f'This month · <tspan fill="{INK}">{escape(mname)}</tspan>, day by day</text>',
+        f'This month · <tspan fill="{INK}">{escape(mname)}</tspan> · <tspan fill="{INK}">{m_total:,}</tspan> so far</text>',
     ]
 
     # Left: monthly bars Jan -> current month + running total line
@@ -672,7 +673,6 @@ def climb_card(data):
 
     # Right: this month day-by-day stacked by type + legend with last-month comparison
     mdays = {d["date"]: d["count"] for d in days if d["date"].startswith(ym)}
-    m_total = sum(mdays.values())
     tz = datetime.timezone(datetime.timedelta(hours=data.get("tz_offset", 7)))
     m_cfg = data.get("month") or {}
     raw_counts = dict(m_cfg["counts"]) if m_cfg.get("month") == ym else None
