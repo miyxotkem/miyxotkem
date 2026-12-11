@@ -239,14 +239,14 @@ def cover(data):
     # The three collage tiles are stickers: same light-palette colours in both themes,
     # so their text never flips between white and dark.
     tile = THEMES["light"]
-    on_dark_accent = grid_col = "#ffffff"
+    on_dark_accent = "#ffffff"
     dark_ink = tile["INK"]
     sh_col, sh_op = "#000000", ("0.32" if dark else "0.09")
 
     days = data.get("days") or []
     year = days[-1]["date"][:4] if days else str(datetime.date.today().year)
     stats = data.get("stats") or {}
-    total_str = f"{stats.get('total', 0):,}"
+    total_str = f"{year_total(data):,}"
     streak = stats.get("current_streak", 0)
     part = busiest_part(data)
     langs = [name for name, _ in (data.get("languages") or [])[:4]]
@@ -260,9 +260,6 @@ def cover(data):
         f'<feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="{sh_col}" flood-opacity="{sh_op}"/>'
         f'<feDropShadow dx="0" dy="1" stdDeviation="0.5" flood-color="#000000" flood-opacity="0.06"/>'
         f'</filter>'
-        f'<pattern id="cov-gr" width="13" height="13" patternUnits="userSpaceOnUse">'
-        f'<path d="M13 0H0V13" fill="none" stroke="{grid_col}" stroke-opacity="0.10"/>'
-        f'</pattern>'
         f'</defs>',
         card(W, h),
         '<g clip-path="url(#cov-clip)">',
@@ -293,7 +290,6 @@ def cover(data):
     rw, rh = 164, 86
     research_svg = (
         f'<rect width="{rw}" height="{rh}" rx="8" fill="{tile['ACCENT']}"{surf_stroke} filter="url(#cov-sh)"/>'
-        f'<rect width="{rw}" height="{rh}" rx="8" fill="url(#cov-gr)"/>'
         f'<text x="12" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.92">{escape(res[1])}</text>'
         f'<text x="12" y="62" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(res[3])}</tspan> <tspan font-size="20">{escape(res[4])}</tspan></text>'
     )
@@ -310,7 +306,7 @@ def cover(data):
     build_svg = (
         f'<rect width="{bw}" height="{bh}" rx="8" fill="{tile['GREEN']}"{surf_stroke} filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.95">{escape(bld[1])}</text>'
-        f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(str(data.get("systems") or bld[3]))}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
+        f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic" fill="{THEMES['dark']['MUSTARD']}">{escape(str(data.get("systems") or bld[3]))}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
         f'<text x="11" y="72" font-family="{SANS}" font-size="11" fill="{on_dark_accent}" opacity="0.95">shipped</text>'
     )
 
@@ -371,9 +367,7 @@ def cover(data):
         pieces.append(busiest_chip)
     if langs:
         lang_text = " · ".join(langs)
-        # ink + terracotta like the other chips: top language and the separators
-        lang_svg_txt = f' <tspan fill="{ACCENT}">·</tspan> '.join(
-            f'<tspan fill="{ACCENT}">{escape(l)}</tspan>' if j == 0 else escape(l) for j, l in enumerate(langs))
+        lang_svg_txt = f' <tspan fill="{ACCENT}">·</tspan> '.join(escape(l) for l in langs)
         lang_w = max(130, len(lang_text) * 6.2 + 32)
         lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{lang_svg_txt}</text>')
         pieces.append((lang_w * 32, (W - lang_w) / 2, 526, lang_svg, False))
@@ -498,7 +492,7 @@ def orbit_card(data):
         still.append(f'<rect x="{fx:.1f}" y="{fy:.1f}" width="{s:.1f}" height="{s:.1f}" rx="1.5" fill="{col}"{op_attr}/>')
 
     stats = data.get("stats") or {}
-    total = stats.get("total", 0)
+    total = year_total(data)
     total_str = f"{total:,}"
     fs = 52
     y1, y2, y3 = 252, 304, 344
@@ -1122,6 +1116,13 @@ def level_of(count, cuts):
         if count <= c:
             return i + 1
     return len(cuts) + 1
+
+
+def year_total(data):
+    """Contributions in the calendar year of the latest day (what the year labels promise)."""
+    days = data.get("days") or []
+    year = days[-1]["date"][:4] if days else ""
+    return sum(d["count"] or 0 for d in days if d["date"][:4] == year)
 
 
 def year_days(data):
