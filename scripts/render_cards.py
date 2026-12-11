@@ -696,6 +696,23 @@ def climb_card(data):
             f'{"JFMAMJJASOND"[i]}</text>'
         )
 
+    # Year in three numbers under the axis: ink + one main colour each, like the cover chips
+    if tot_m:
+        active_m = sum(1 for c in mcounts if c)
+        year_stats = (
+            ("TOTAL", f'<tspan font-style="italic" fill="{GREEN}">{tot_m:,}</tspan> · {ref.year}'),
+            ("PER MONTH", f'<tspan font-style="italic" fill="{BLUE}">{round(tot_m / ref.month):,}</tspan> · avg'),
+            ("ACTIVE MONTHS", f'<tspan font-style="italic" fill="{MUSTARD_INK}">{active_m}</tspan> · of {ref.month}'),
+        )
+        sy_at = at(0.55 + ref.month * 0.07 + 0.4)
+        stats_svg = "".join(
+            f'<text x="{lx + j * lw / 3:.1f}" y="324" font-family="{SERIF}" font-size="22" fill="{INK}">{val}</text>'
+            f'<text x="{lx + j * lw / 3:.1f}" y="342" font-family="{MONO}" font-size="10" letter-spacing="1.1" '
+            f'fill="{MUTED}">{lbl}</text>'
+            for j, (lbl, val) in enumerate(year_stats)
+        )
+        b.append(f'<g class="u"{sy_at}>{stats_svg}</g>')
+
     comet_dur = 4.8
     kt_arr = _kt(2.2 / comet_dur)  # the comet lands on the tip here
     kt_fire = _kt(2.21 / comet_dur)
