@@ -305,9 +305,9 @@ def cover(data):
 
     cw, ch, contrib_svg = chip(
         f'<text x="12" y="34" font-family="{SERIF}" font-size="25" fill="{INK}">'
-        f'{escape(year)} <tspan font-style="italic" fill="{GREEN}">{total_str}</tspan></text>',
+        f'{escape(year)} · <tspan font-style="italic" fill="{GREEN}">{total_str}</tspan></text>',
         "CONTRIBUTIONS",
-        min_w=max(118, round((len(year) + 1 + len(total_str)) * 12 + 28)),
+        min_w=max(118, round((len(year) + 3 + len(total_str)) * 12 + 28)),
     )
 
     month_totals = {}
@@ -322,9 +322,9 @@ def cover(data):
         best_m_cnt = f"{month_totals[best_m]:,}"
         bw_m, bh_m, busiest_svg = chip(
             f'<text x="12" y="34" font-family="{SERIF}" font-size="25" fill="{INK}">'
-            f'{escape(best_m_name)} <tspan font-style="italic" fill="{MUSTARD_INK}">{best_m_cnt}</tspan></text>',
+            f'{escape(best_m_name)} · <tspan font-style="italic" fill="{MUSTARD_INK}">{best_m_cnt}</tspan></text>',
             "BUSIEST MONTH",
-            min_w=max(124, round((len(best_m_name) + 1 + len(best_m_cnt)) * 12 + 28)),
+            min_w=max(124, round((len(best_m_name) + 3 + len(best_m_cnt)) * 12 + 28)),
         )
         busiest_chip = (bw_m * bh_m, 68, 266, busiest_svg, False)
 

@@ -628,17 +628,28 @@ query($login: String!) {
     }
   }
 }"""
+SYSTEMS_ORG = """
+query($login: String!) {
+  organization(login: $login) {
+    repositories(first: 100, isFork: false, privacy: PUBLIC) {
+      nodes { name description isTemplate isArchived }
+    }
+  }
+}"""
+SYSTEM_ORGS = ["miyxotkem-uit"]  # orgs whose public projects count as shipped too
 
 
 def count_systems(token):
     """Your public projects: own repos, not forks or templates, with a description."""
     try:
         nodes = gql(token, SYSTEMS, {"login": USERNAME})["user"]["repositories"]["nodes"]
+        for org in SYSTEM_ORGS:
+            nodes += gql(token, SYSTEMS_ORG, {"login": org})["organization"]["repositories"]["nodes"]
     except Exception as e:  # the cover falls back to the number in TILES
         print(f"skip systems: {e}", file=sys.stderr)
         return None
     return sum(1 for r in nodes if (r["description"] or "").strip() and not r["isTemplate"]
-               and r["name"].lower() != USERNAME.lower())
+               and r["name"].lower() not in (USERNAME.lower(), ".github"))
 
 
 def main():
