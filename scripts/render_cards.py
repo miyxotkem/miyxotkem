@@ -118,7 +118,7 @@ CSS = """
 @keyframes drift{0%,100%{transform:none}33%{transform:translate(4px,-4px) rotate(6deg)}67%{transform:translate(-4px,-2px) rotate(-6deg)}}
 @keyframes ping{0%{transform:scale(1);opacity:.55}80%,100%{transform:scale(2.6);opacity:0}}
 @keyframes underline{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}5%{stroke-dashoffset:0;opacity:1}16%{stroke-dashoffset:0;opacity:1}20%,100%{stroke-dashoffset:0;opacity:0}}
-@keyframes wordwave{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes wordwave{0%,36%,100%{transform:translateY(0)}18%{transform:translateY(-7px)}}
 @keyframes band{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
 @keyframes ldout{to{opacity:0;transform:translateY(-14px) scale(.92)}}
 @keyframes barin{from{transform:scaleX(0)}to{transform:none}}
@@ -139,7 +139,7 @@ CSS = """
 .drift{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite}
 .ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
 .underline{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;animation:underline 10s ease-out infinite}
-.word-idle{transform-box:fill-box;transform-origin:center bottom;animation:wordwave 1.6s ease-in-out both}
+.word-idle{transform-box:fill-box;transform-origin:center bottom;animation:wordwave 10s ease-in-out infinite}
 .band{opacity:0;transform-box:fill-box;transform-origin:center;animation:band .7s cubic-bezier(.2,.75,.2,1) both}
 .ld{transform-box:fill-box;transform-origin:center;animation:ldout .45s ease-in 1s both}
 .barin{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:barin .5s cubic-bezier(.2,.7,.2,1) both}
@@ -970,8 +970,9 @@ def rhythm_card(data):
     nz = sorted(c for r in grid for c in r if c)
     cuts = [nz[int(len(nz) * q)] for q in (.25, .55, .85)] if nz else [1, 2, 3]
     # GitHub shows cards as <img>, which repaints the whole SVG on every animated frame:
-    # animate 7 rows instead of 168 dots, and nothing loops, so the card goes still.
+    # animate 7 rows instead of 168 dots; only the idle word wave and ping loop.
     rows = []
+    busiest_cell = None
     for wd in range(7):
         b.append(
             f'<text class="i"{at(0.25)} x="{gx - 10}" y="{gy + wd * row_step + row_step / 2 + 4:.1f}" '
@@ -985,12 +986,19 @@ def rhythm_card(data):
             r = 2.8 + lv * 1.0
             cx = gx + col * col_step + col_step / 2
             cy = gy + wd * row_step + row_step / 2
+            if busiest_cell is None or cnt > busiest_cell[0]:
+                busiest_cell = (cnt, cx, cy, r)
             dots.append(
                 f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="{LEVELS[lv]}">'
                 f'<title>{cnt} on {WEEKDAYS[wd]}s at {hour_label(hr)}</title></circle>'
             )
         rows.append(f'<g class="u"{at(0.30 + wd * 0.08)}>{"".join(dots)}</g>')
     b.append(f'<g class="rhythm-dots">{"".join(rows)}</g>')
+    if busiest_cell and busiest_cell[0] > 0:
+        # Idle: a ring breathing out of the busiest weekday/hour
+        _, bcx, bcy, br = busiest_cell
+        b.append(f'<circle class="ping"{at(3.20)} cx="{bcx:.1f}" cy="{bcy:.1f}" r="{br:.1f}" '
+                 f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>')
 
     # Hour axis: 6 AM · noon · 6 PM · midnight · 6 AM
     ay = gy + 7 * row_step + 17
@@ -1046,7 +1054,7 @@ def rhythm_card(data):
                 f'<text class="stand"{at(0.55 + idx * step_w)} x="{wx:.1f}" y="{wy}" '
                 f'font-family="{SERIF}" font-size="{fs}" fill="{wcol}">{escape(w)}</text>'
             )
-            b.append(f'<g class="word-idle"{at(1.80 + idx * 0.12)}>{txt}</g>')
+            b.append(f'<g class="word-idle"{at(1.80 + idx * 0.42)}>{txt}</g>')
     else:
         b.append(
             f'<text class="stand"{at(0.55)} x="{rx}" y="182" font-family="{SERIF}" '
