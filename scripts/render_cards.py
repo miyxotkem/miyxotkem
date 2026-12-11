@@ -174,7 +174,7 @@ def svg(w, h, body, fonts, label):
 
 # Every card in a README starts animating when the page loads, so cards further down
 # wait a little longer: by the time you scroll to them they have not played yet.
-START_OFFSET = {"orbit": 3.0, "climb": 6.0, "rhythm": 9.0}
+START_OFFSET = {"orbit": 2.0, "climb": 4.0, "rhythm": 6.0}
 
 
 def shift_start(content, off):
