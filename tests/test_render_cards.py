@@ -779,7 +779,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
     CARD_IDLE = {
         "cover": ("float", "drift"),
         "climb": ("beat",),
-        "rhythm": ("ping", "word-idle", "word-bar"),
+        "rhythm": ("ping", "word-idle"),
     }
 
     def tearDown(self):
@@ -925,18 +925,14 @@ class TestTask7IdleAnimations(unittest.TestCase):
         self.assertRegex(css, r"\.ping\{[^}]*infinite[^}]*\}")
         self.assertIn(".ping", rm)
 
-        # Static words should not carry misleading hyperlink underline animations,
-        # top words carry sequential graph-bar rise (.word-bar + .word-idle), and non-ASCII fragments are filtered out.
+        # Static words should not carry misleading hyperlink underline animations;
+        # all placed words ripple sequentially like a string wave (.word-idle), and non-ASCII fragments are filtered out.
         ulines = [el for el in root.iter() if "underline" in (el.attrib.get("class") or "").split()]
         self.assertEqual(ulines, [])
         word_idles = [el for el in root.iter(f"{SVG_NS}g") if "word-idle" in (el.attrib.get("class") or "").split()]
-        word_bars = [el for el in root.iter(f"{SVG_NS}rect") if "word-bar" in (el.attrib.get("class") or "").split()]
-        self.assertEqual(len(word_idles), 6)
-        self.assertEqual(len(word_bars), 6)
-        self.assertRegex(css, r"\.word-idle\{[^}]*9s[^}]*infinite[^}]*\}")
-        self.assertRegex(css, r"\.word-bar\{[^}]*9s[^}]*infinite[^}]*\}")
+        self.assertGreaterEqual(len(word_idles), 6)
+        self.assertRegex(css, r"\.word-idle\{[^}]*6s[^}]*infinite[^}]*\}")
         self.assertIn(".word-idle", rm)
-        self.assertIn(".word-bar", rm)
         for el in root.iter(f"{SVG_NS}text"):
             if "stand" in (el.attrib.get("class") or "").split() and float(el.attrib["x"]) >= 524:
                 self.assertTrue((el.text or "").isascii(), f"non-ASCII word in Latin-only font: {el.text!r}")
