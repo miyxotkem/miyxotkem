@@ -116,6 +116,7 @@ CSS = """
 @keyframes pop{0%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:none}}
 @keyframes flt{0%,100%{transform:none}33%{transform:translateY(-7px) rotate(1deg)}67%{transform:translateY(-4px) rotate(-1deg)}}
 @keyframes drift{0%,100%{transform:none}33%{transform:translate(4px,-4px) rotate(6deg)}67%{transform:translate(-4px,-2px) rotate(-6deg)}}
+@keyframes tick{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:.25;transform:scale(1.3)}}
 @keyframes ping{0%{transform:scale(1);opacity:.55}80%,100%{transform:scale(2.6);opacity:0}}
 @keyframes underline{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}5%{stroke-dashoffset:0;opacity:1}16%{stroke-dashoffset:0;opacity:1}20%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes wordwave{0%,36%,100%{transform:translateY(0)}18%{transform:translateY(-7px)}}
@@ -138,6 +139,7 @@ CSS = """
 .float{transform-box:fill-box;transform-origin:center;animation:flt 6s ease-in-out infinite}
 .drift{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite}
 .ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
+.tick{opacity:0;transform-box:fill-box;transform-origin:center;animation:tick 2.4s ease-in-out infinite}
 .underline{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;animation:underline 10s ease-out infinite}
 .word-idle{transform-box:fill-box;transform-origin:center bottom;animation:wordwave 10s ease-in-out infinite}
 .band{opacity:0;transform-box:fill-box;transform-origin:center;animation:band .7s cubic-bezier(.2,.75,.2,1) both}
@@ -146,7 +148,7 @@ CSS = """
 .monoin{opacity:0;transform-box:fill-box;transform-origin:center;animation:monoin .45s cubic-bezier(.2,.7,.2,1) 1s both}
 .odo{animation:odo 1.6s cubic-bezier(.3,.7,.1,1) both}
 .orb-still{display:none}
-@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo,.word-idle{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.comet,.underline,.ld,.orb-anim,.orb-sat{display:none!important;animation:none!important}.orb-still{display:inline!important}}
+@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo,.word-idle{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.tick,.comet,.underline,.ld,.orb-anim,.orb-sat{display:none!important;animation:none!important}.orb-still{display:inline!important}}
 """
 
 _font_cache = {}
@@ -351,7 +353,9 @@ def cover(data):
         pieces.append(busiest_chip)
     if langs:
         lang_text = " · ".join(langs)
-        lang_svg_txt = f' <tspan fill="{ACCENT}">·</tspan> '.join(escape(l) for l in langs)
+        # ink + terracotta like the other chips: top language and the separators
+        lang_svg_txt = f' <tspan fill="{ACCENT}">·</tspan> '.join(
+            f'<tspan fill="{ACCENT}">{escape(l)}</tspan>' if j == 0 else escape(l) for j, l in enumerate(langs))
         lang_w = max(130, len(lang_text) * 6.2 + 32)
         lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{lang_svg_txt}</text>')
         pieces.append((lang_w * 32, (W - lang_w) / 2, 526, lang_svg, False))
@@ -387,7 +391,7 @@ def cover(data):
     # 4. Bottom centred PORTFOLIO pill (~0.95 s)
     btn_w, btn_h = 136, 36
     btn_txt = (f'<text x="{btn_w/2:.1f}" y="22.5" text-anchor="middle" font-family="{SANS}" '
-               f'font-weight="600" font-size="13.5" letter-spacing="0.6" fill="{INK}">PORTFOLIO ↗</text>')
+               f'font-weight="600" font-size="13.5" letter-spacing="0.6" fill="{INK}">PORTFOLIO <tspan fill="{ACCENT}">↗</tspan></text>')
     b.append(f'<g transform="translate({(W - btn_w)/2:.1f} 592)"><g class="u"{at(0.95)}>'
              f'{pill(btn_w, btn_txt, r=18, h_px=btn_h)}</g></g>')
     b.append("</g></g>")
@@ -454,7 +458,7 @@ def orbit_card(data):
         fx = round(cx + math.cos(theta) * rx_i - s / 2, 1) + 0.0
         fy = round(cy + math.sin(theta) * ry_i - s / 2, 1) + 0.0
         if d["date"] == today_iso:
-            today_pos = (fx + s / 2, fy + s / 2, max(4.5, s * 0.65))
+            today_pos = (fx + s / 2, fy + s / 2, s)
         col = LEVELS[lv]
         op = 0.35 if future else (0.7 if lv == 0 else 1)
 
@@ -523,10 +527,13 @@ def orbit_card(data):
 
     today_ping = ""
     if today_pos:
-        tx_, ty_, tr_ = today_pos
+        # Idle: a square frame breathing around today's square (the rhythm card has the round ping)
+        tx_, ty_, ts_ = today_pos
+        fs_ = ts_ + 7
         today_ping = (
-            f'<circle class="ping"{at(2.30)} cx="{tx_:.1f}" cy="{ty_:.1f}" r="{tr_:.1f}" '
-            f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>'
+            f'<rect class="tick"{at(2.30)} x="{tx_ - fs_ / 2:.1f}" y="{ty_ - fs_ / 2:.1f}" width="{fs_:.1f}" '
+            f'height="{fs_:.1f}" rx="2.5" fill="none" stroke="{INK}" stroke-width="1.5" '
+            f'vector-effect="non-scaling-stroke" opacity="0"/>'
         )
 
     # Planetary ring tracks + two orbiting satellites (continuous idle motion)
