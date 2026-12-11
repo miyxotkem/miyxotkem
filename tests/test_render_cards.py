@@ -931,7 +931,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
         self.assertEqual(ulines, [])
         word_idles = [el for el in root.iter(f"{SVG_NS}g") if "word-idle" in (el.attrib.get("class") or "").split()]
         self.assertGreaterEqual(len(word_idles), 6)
-        self.assertRegex(css, r"\.word-idle\{[^}]*6s[^}]*infinite[^}]*\}")
+        self.assertRegex(css, r"\.word-idle\{[^}]*10s[^}]*infinite[^}]*\}")
         self.assertIn(".word-idle", rm)
         for el in root.iter(f"{SVG_NS}text"):
             if "stand" in (el.attrib.get("class") or "").split() and float(el.attrib["x"]) >= 524:
