@@ -38,7 +38,7 @@ TAGLINE = "builds machines that see"
 TILES = [  # (file, label, colour key, big text, italic word, blurb)
     ("paper", "PAPER", "learn", "ISWTA", "2026", "LogTransAD: Transformer-based log anomaly detection for cloud systems. Accepted at IEEE."),
     ("research", "RESEARCH", "tech", "UAV", "detection", "Real-time deep learning pipelines that find drones in live video."),
-    ("build", "BUILD", "studio", "2", "systems", "UAV Detection Engine and the Cloud E-Learning Hub, both shipped."),
+    ("build", "BUILD", "studio", "2", "systems", "Public projects on GitHub; the number is counted by the fetch script."),
 ]
 FOOTER_LINKS = [("portfolio", "https://thinhphatho.pages.dev/"),
                 ("facebook", "https://www.facebook.com/miyxotkem.ne"),
@@ -304,7 +304,7 @@ def cover(data):
     build_svg = (
         f'<rect width="{bw}" height="{bh}" rx="8" fill="{GREEN}" filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.82">{escape(bld[1])}</text>'
-        f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(bld[3])}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
+        f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(str(data.get("systems") or bld[3]))}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
         f'<text x="11" y="71" font-family="{SANS}" font-size="10" fill="{on_dark_accent}" opacity="0.82">shipped</text>'
     )
 
@@ -1053,7 +1053,7 @@ def year_days(data):
 
 MONTH_KINDS = [("commits", "commit", "commits"), ("pull_requests", "pull request", "pull requests"),
                ("reviews", "review", "reviews"), ("issues", "issue", "issues"),
-               ("repos", "new repo", "new repos"), ("other", "other", "other")]
+               ("repos", "new repo", "new repos"), ("other", "private", "private")]
 
 
 def type_counts(data, ym, total):
