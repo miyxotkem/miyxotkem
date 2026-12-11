@@ -698,8 +698,8 @@ def climb_card(data):
         active_m = sum(1 for c in mcounts if c)  # out of the months so far, not 12
         active_d = sum(1 for d in days if d["date"][:4] == str(ref.year) and d["count"])
         year_stats = (  # the year total is already on the cover and the orbit card
-            ("ACTIVE DAYS", f'<tspan font-style="italic" fill="{GREEN}">{active_d}</tspan> · of {ref.timetuple().tm_yday}'),
             ("PER MONTH", f'<tspan font-style="italic" fill="{BLUE}">{round(tot_m / ref.month):,}</tspan> · avg'),
+            ("ACTIVE DAYS", f'<tspan font-style="italic" fill="{GREEN}">{active_d}</tspan> · of {ref.timetuple().tm_yday}'),
             ("ACTIVE MONTHS", f'<tspan font-style="italic" fill="{MUSTARD_INK}">{active_m}</tspan> · of {ref.month}'),
         )
         sy_at = at(0.55 + ref.month * 0.07 + 0.4)
