@@ -172,7 +172,25 @@ def svg(w, h, body, fonts, label):
             f"<style>{font_css(fonts)}{CSS}</style>{body}</svg>")
 
 
+# Every card in a README starts animating when the page loads, so cards further down
+# wait a little longer: by the time you scroll to them they have not played yet.
+START_OFFSET = {"orbit": 3.0, "climb": 6.0, "rhythm": 9.0}
+
+
+def shift_start(content, off):
+    """Push every CSS animation and SMIL begin in one card back by off seconds."""
+    content = re.sub(r'(style="[^"]*animation-delay:)([\d.]+)s',
+                     lambda m: f"{m[1]}{float(m[2]) + off:.2f}s", content)
+    content = re.sub(r'begin="([\d.]+)s"', lambda m: f'begin="{float(m[1]) + off:g}s"', content)
+    # elements with no delay of their own start at off instead of 0
+    rule = f'[class]:not([style*="animation-delay"]){{animation-delay:{off:g}s}}'
+    return content.replace("</style>", rule + "</style>", 1)
+
+
 def write(name, content):
+    off = START_OFFSET.get(name.split("-")[0].removesuffix(".svg"), 0)
+    if off:
+        content = shift_start(content, off)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         f.write(content)
