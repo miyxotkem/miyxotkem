@@ -109,6 +109,7 @@ class TestTask2CoverCard(unittest.TestCase):
             ">RESEARCH<",
             ">PAPER<",
             ">BUILD<",
+            ">BUSIEST MONTH<",
             f"{data['stats']['current_streak']}",
             f"{data['stats']['total']:,}",
             f"mostly {render_cards.busiest_part(data)}",

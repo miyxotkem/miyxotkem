@@ -320,6 +320,24 @@ def cover(data):
         min_w=max(118, len(total_str) * 14 + 30),
     )
 
+    month_totals = {}
+    for d in days:
+        if d["date"][:4] == year and d.get("count"):
+            m = int(d["date"][5:7])
+            month_totals[m] = month_totals.get(m, 0) + d["count"]
+    busiest_chip = None
+    if month_totals:
+        best_m = max(month_totals, key=month_totals.get)
+        best_m_name = datetime.date(int(year), best_m, 1).strftime("%b")
+        best_m_cnt = f"{month_totals[best_m]:,}"
+        bw_m, bh_m, busiest_svg = chip(
+            f'<text x="12" y="34" font-family="{SERIF}" font-size="25" fill="{INK}">'
+            f'{escape(best_m_name)} <tspan font-style="italic" fill="{MUSTARD_INK}">{best_m_cnt}</tspan></text>',
+            "BUSIEST MONTH",
+            min_w=max(124, round((len(best_m_name) + 1 + len(best_m_cnt)) * 12 + 28)),
+        )
+        busiest_chip = (bw_m * bh_m, 68, 266, busiest_svg, False)
+
     part_text = f"mostly {part}"
     part_w = max(116, len(part_text) * 6.0 + 28)
     part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{escape(part_text)}</text>')
@@ -339,6 +357,8 @@ def cover(data):
         (part_w * 32, 92, 196, part_svg, False),
         (streak_w * 32, 682 - streak_w / 2, 398, streak_svg, False),
     ]
+    if busiest_chip:
+        pieces.append(busiest_chip)
     if langs:
         lang_text = " · ".join(langs)
         lang_w = max(130, len(lang_text) * 6.2 + 32)
