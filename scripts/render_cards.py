@@ -1053,7 +1053,7 @@ def year_days(data):
 
 MONTH_KINDS = [("commits", "commit", "commits"), ("pull_requests", "pull request", "pull requests"),
                ("reviews", "review", "reviews"), ("issues", "issue", "issues"),
-               ("repos", "new repo", "new repos"), ("other", "private", "private")]
+               ("repos", "new repo", "new repos"), ("other", "other", "other")]
 
 
 def type_counts(data, ym, total):
