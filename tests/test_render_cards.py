@@ -331,8 +331,6 @@ class TestTask3OrbitCard(unittest.TestCase):
         self.assertLess(len(out), 400_000)
 
         root = ET.fromstring(out)
-        motions = root.findall(f".//{SVG_NS}animateMotion")
-        self.assertEqual(len(motions), len(expected_days))
         still_group = next(
             (el for el in root.iter(f"{SVG_NS}g") if "orb-still" in (el.attrib.get("class") or "").split()),
             None,
@@ -346,6 +344,9 @@ class TestTask3OrbitCard(unittest.TestCase):
             None,
         )
         self.assertIsNotNone(anim_group)
+        self.assertEqual(len(anim_group.findall(f".//{SVG_NS}animateMotion")), len(expected_days))
+        sats = [el for el in root.iter(f"{SVG_NS}g") if "orb-sat" in (el.attrib.get("class") or "").split()]
+        self.assertEqual(len(sats), 2)
         anim_rects = anim_group.findall(f"{SVG_NS}rect")
         self.assertEqual(len(anim_rects), len(expected_days))
         for rect in anim_rects:
@@ -409,7 +410,11 @@ class TestTask3OrbitCard(unittest.TestCase):
         out = render_cards.orbit_card(fake)
         assert_safe_svg(self, out)
         root = ET.fromstring(out)
-        self.assertEqual(len(root.findall(f".//{SVG_NS}animateMotion")), 366)
+        anim_group = next(
+            el for el in root.iter(f"{SVG_NS}g")
+            if "orb-anim" in (el.attrib.get("class") or "").split()
+        )
+        self.assertEqual(len(anim_group.findall(f".//{SVG_NS}animateMotion")), 366)
         still_group = next(
             el for el in root.iter(f"{SVG_NS}g")
             if "orb-still" in (el.attrib.get("class") or "").split()
@@ -428,7 +433,8 @@ class TestTask3OrbitCard(unittest.TestCase):
         }
         zero_svg = render_cards.orbit_card(zero)
         assert_safe_svg(self, zero_svg)
-        self.assertEqual(len(ET.fromstring(zero_svg).findall(f".//{SVG_NS}animateMotion")), 365)
+        zero_anim = next(el for el in ET.fromstring(zero_svg).iter(f"{SVG_NS}g") if "orb-anim" in (el.attrib.get("class") or "").split())
+        self.assertEqual(len(zero_anim.findall(f".//{SVG_NS}animateMotion")), 365)
         self.assertIn("Each square is a day in 2026", zero_svg)
 
         big = {**base, "stats": {**base["stats"], "total": 12345}}
@@ -635,7 +641,7 @@ class TestTask5RhythmCard(unittest.TestCase):
         out = render_cards.rhythm_card(base)
         root = ET.fromstring(out)
 
-        idle = {"clock-sweep", "underline", "ping", "word-idle"}
+        idle = {"clock-sweep", "underline", "ping", "word-idle", "word-bar"}
         delays = []
         for el in root.iter():
             classes = set((el.attrib.get("class") or "").split())
@@ -773,7 +779,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
     CARD_IDLE = {
         "cover": ("float", "drift"),
         "climb": ("beat",),
-        "rhythm": ("ping", "word-idle"),
+        "rhythm": ("ping", "word-idle", "word-bar"),
     }
 
     def tearDown(self):
@@ -920,13 +926,17 @@ class TestTask7IdleAnimations(unittest.TestCase):
         self.assertIn(".ping", rm)
 
         # Static words should not carry misleading hyperlink underline animations,
-        # top 5 words carry subtle .word-idle spotlight animation, and non-ASCII fragments are filtered out.
+        # top words carry sequential graph-bar rise (.word-bar + .word-idle), and non-ASCII fragments are filtered out.
         ulines = [el for el in root.iter() if "underline" in (el.attrib.get("class") or "").split()]
         self.assertEqual(ulines, [])
         word_idles = [el for el in root.iter(f"{SVG_NS}g") if "word-idle" in (el.attrib.get("class") or "").split()]
-        self.assertEqual(len(word_idles), 5)
-        self.assertRegex(css, r"\.word-idle\{[^}]*10s[^}]*infinite[^}]*\}")
+        word_bars = [el for el in root.iter(f"{SVG_NS}rect") if "word-bar" in (el.attrib.get("class") or "").split()]
+        self.assertEqual(len(word_idles), 6)
+        self.assertEqual(len(word_bars), 6)
+        self.assertRegex(css, r"\.word-idle\{[^}]*9s[^}]*infinite[^}]*\}")
+        self.assertRegex(css, r"\.word-bar\{[^}]*9s[^}]*infinite[^}]*\}")
         self.assertIn(".word-idle", rm)
+        self.assertIn(".word-bar", rm)
         for el in root.iter(f"{SVG_NS}text"):
             if "stand" in (el.attrib.get("class") or "").split() and float(el.attrib["x"]) >= 524:
                 self.assertTrue((el.text or "").isascii(), f"non-ASCII word in Latin-only font: {el.text!r}")
