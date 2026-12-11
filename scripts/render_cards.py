@@ -40,11 +40,6 @@ TILES = [  # (file, label, colour key, big text, italic word, blurb)
     ("research", "RESEARCH", "tech", "UAV", "detection", "Real-time deep learning pipelines that find drones in live video."),
     ("build", "BUILD", "studio", "2", "systems", "Public projects on GitHub; the number is counted by the fetch script."),
 ]
-SELECTED_WORK = [  # (tag, title, blurb, url)
-    ("PAPER · IEEE ISWTA 2026", "LogTransAD", "Transformer-based log anomaly detection for cloud systems.", "https://thinhphatho.pages.dev/"),
-    ("RESEARCH · COMPUTER VISION", "UAV Detection Engine", "Real-time deep learning pipelines that detect drones in live video.", "https://thinhphatho.pages.dev/"),
-    ("SYSTEMS · SHIPPED", "Open-Source Projects", "UAV Detection Engine, Cloud E-Learning Hub, and tools on GitHub.", "https://github.com/miyxotkem?tab=repositories"),
-]
 FOOTER_LINKS = [("portfolio", "https://thinhphatho.pages.dev/"),
                 ("resume", "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"),
                 ("email", "mailto:hothinhphat06@gmail.com"),
@@ -126,6 +121,7 @@ CSS = """
 @keyframes drift{0%,100%{transform:none}33%{transform:translate(4px,-4px) rotate(6deg)}67%{transform:translate(-4px,-2px) rotate(-6deg)}}
 @keyframes ping{0%{transform:scale(1);opacity:.55}80%,100%{transform:scale(2.6);opacity:0}}
 @keyframes underline{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}5%{stroke-dashoffset:0;opacity:1}16%{stroke-dashoffset:0;opacity:1}20%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes wordpop{0%,100%{transform:none;opacity:1}6%{transform:translateY(-3px) scale(1.05);opacity:1}16%{transform:translateY(-3px) scale(1.05);opacity:1}22%{transform:none;opacity:1}}
 @keyframes band{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
 @keyframes ldout{to{opacity:0;transform:translateY(-14px) scale(.92)}}
 @keyframes barin{from{transform:scaleX(0)}to{transform:none}}
@@ -146,13 +142,14 @@ CSS = """
 .drift{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite}
 .ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
 .underline{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;animation:underline 10s ease-out infinite}
+.word-idle{transform-box:fill-box;transform-origin:center bottom;animation:wordpop 10s ease-in-out infinite}
 .band{opacity:0;transform-box:fill-box;transform-origin:center;animation:band .7s cubic-bezier(.2,.75,.2,1) both}
 .ld{transform-box:fill-box;transform-origin:center;animation:ldout .45s ease-in 1s both}
 .barin{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:barin .5s cubic-bezier(.2,.7,.2,1) both}
 .monoin{opacity:0;transform-box:fill-box;transform-origin:center;animation:monoin .45s cubic-bezier(.2,.7,.2,1) 1s both}
 .odo{animation:odo 1.6s cubic-bezier(.3,.7,.1,1) both}
 .orb-still{display:none}
-@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.comet,.underline,.ld,.orb-anim{display:none!important;animation:none!important}.orb-still{display:inline!important}}
+@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo,.word-idle{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.comet,.underline,.ld,.orb-anim{display:none!important;animation:none!important}.orb-still{display:inline!important}}
 """
 
 _font_cache = {}
@@ -431,7 +428,9 @@ def orbit_card(data):
     past_nz = sorted(d["count"] for d in days if d["count"])
     cuts = [past_nz[int(len(past_nz) * q)] for q in (.25, .55, .85)] if past_nz else [1, 2, 3]
 
-    # Single-pass spiral entrance (plays once over 2.4s and holds — never disappears mid-read)
+    # Single-pass spiral entrance (plays once over 2.1s and holds — never disappears mid-read)
+    today_iso = today.isoformat()
+    today_pos = None
     anim, still = [], []
     for i, d in enumerate(days):
         count = d["count"]
@@ -443,6 +442,8 @@ def orbit_card(data):
         theta = 2 * math.pi * i / n - math.pi / 2
         fx = round(cx + math.cos(theta) * rx_i - s / 2, 1) + 0.0
         fy = round(cy + math.sin(theta) * ry_i - s / 2, 1) + 0.0
+        if d["date"] == today_iso:
+            today_pos = (fx + s / 2, fy + s / 2, max(4.5, s * 0.65))
         col = LEVELS[lv]
         op = 0.35 if future else (0.7 if lv == 0 else 1)
 
@@ -496,23 +497,26 @@ def orbit_card(data):
         col_idx += 1
     odo_parts.append("</svg>")
 
-    month_totals = {m: 0 for m in range(1, today.month + 1)}
-    for d in days:
-        if d["count"] is not None:
-            m = int(d["date"][5:7])
-            month_totals[m] = month_totals.get(m, 0) + d["count"]
-    best_m = max(month_totals, key=month_totals.get)
-    busiest_month = datetime.date(today.year, best_m, 1).strftime("%B")
-    part = busiest_part(data)
-    updated_raw = (data.get("updated") or "")[:10]
+    tz_off = data.get("tz_offset", 7)
+    tzs = f"UTC{'+' if tz_off >= 0 else '-'}{abs(tz_off)}"
     upd_note = ""
-    if len(updated_raw) == 10:
+    updated_raw = (data.get("updated") or "").strip()
+    if updated_raw:
         try:
-            upd_dt = datetime.date.fromisoformat(updated_raw)
-            upd_note = f" · Updated {upd_dt:%b %d}"
+            utc_dt = datetime.datetime.strptime(updated_raw.replace(" UTC", ""), "%Y-%m-%d %H:%M")
+            local_dt = utc_dt + datetime.timedelta(hours=tz_off)
+            upd_note = f" · Updated {local_dt:%b %d, %H:%M} {tzs}"
         except ValueError:
             pass
-    caption = f"Each square is a day in {today.year}. Busiest: {busiest_month}, mostly {part}{upd_note}."
+    caption = f"Each square is a day in {today.year}{upd_note}."
+
+    today_ping = ""
+    if today_pos:
+        tx_, ty_, tr_ = today_pos
+        today_ping = (
+            f'<circle class="ping"{at(2.30)} cx="{tx_:.1f}" cy="{ty_:.1f}" r="{tr_:.1f}" '
+            f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>'
+        )
 
     body = [
         f'<defs><clipPath id="orb-clip"><rect width="{W:.3f}" height="{card_h}" rx="14"/></clipPath></defs>',
@@ -520,6 +524,7 @@ def orbit_card(data):
         '<g clip-path="url(#orb-clip)">',
         f'<g class="orb-anim">{"".join(anim)}</g>',
         f'<g class="orb-still">{"".join(still)}</g>',
+        today_ping,
         '</g>',
         f'<g class="stand" style="animation-delay:0.35s;font-size:{fs}px;transform-box:view-box;transform-origin:{cx:.0f}px {y1}px">',
         "".join(odo_parts),
@@ -857,18 +862,9 @@ def _word_w(word, fs):
     return sum(0.28 if ch in "ilfjrt.,-!" else 0.68 if ch in "mwMW" else 0.46 for ch in word) * fs
 
 
-COMMIT_NOISE = {
-    "feat", "fix", "docs", "chore", "style", "refactor", "test", "tests",
-    "ci", "build", "perf", "pr", "wip", "merge", "update", "add", "remove",
-}
-
-
 def _clean_words(raw_words):
-    """Keep ASCII words so Latin-only Instrument Serif never falls back to system fonts,
-    and prefer domain terms over conventional-commit prefixes."""
-    ascii_sorted = sorted(((w, c) for w, c in raw_words if w and w.isascii()), key=lambda kv: -kv[1])
-    domain = [(w, c) for w, c in ascii_sorted if w.lower() not in COMMIT_NOISE]
-    return domain if len(domain) >= 4 else ascii_sorted
+    """Keep ASCII words so Latin-only Instrument Serif never falls back to system fonts."""
+    return sorted(((w, c) for w, c in raw_words if w and w.isascii()), key=lambda kv: -kv[1])
 
 
 def rhythm_card(data):
@@ -1014,10 +1010,14 @@ def rhythm_card(data):
             cur_x += wpx + 16
         step_w = min(0.10, 0.70 / max(1, len(placed) - 1))
         for idx, (w, fs, wx, wy, wcol, wpx) in enumerate(placed):
-            b.append(
+            txt = (
                 f'<text class="stand"{at(0.55 + idx * step_w)} x="{wx:.1f}" y="{wy}" '
                 f'font-family="{SERIF}" font-size="{fs}" fill="{wcol}">{escape(w)}</text>'
             )
+            if idx < 5:
+                b.append(f'<g class="word-idle"{at(1.80 + idx * 2.0)}>{txt}</g>')
+            else:
+                b.append(txt)
     else:
         b.append(
             f'<text class="stand"{at(0.55)} x="{rx}" y="182" font-family="{SERIF}" '
@@ -1138,14 +1138,6 @@ def readme_block(data):
     stats = data.get("stats") or {}
     total = stats.get("total", 0)
     streak = stats.get("current_streak", 0)
-    work_cells = "".join(
-        f'<td valign="top" width="33%">'
-        f'<sub><code>{escape(tag)}</code></sub><br/>'
-        f'<strong><a href="{u}">{escape(title)} ↗</a></strong><br/>'
-        f'<sub>{escape(blurb)}</sub>'
-        f'</td>'
-        for tag, title, blurb, u in SELECTED_WORK
-    )
     footer_html = " &nbsp;·&nbsp; ".join(
         f'<a href="{u}"><code>{escape(t)} ↗</code></a>'
         for t, u in FOOTER_LINKS
@@ -1153,12 +1145,7 @@ def readme_block(data):
     lines = [
         "<!-- cards:start (generated by scripts/render_cards.py; edit the script, not this block) -->",
         '<div align="center">',
-        f'<a href="{LINK_URL}">{img("cover.svg", f"{FIRST} {LAST}, {TAGLINE}. {EYEBROW}. IEEE ISWTA 2026 (LogTransAD), UAV detection, {total:,} contributions, {streak}-day streak.")}</a>',
-        "</div>",
-        "",
-        '<table width="100%"><tr>' + work_cells + "</tr></table>",
-        "",
-        '<div align="center">',
+        f'<a href="{LINK_URL}">{img("cover.svg", f"{FIRST} {LAST}, {TAGLINE}. {EYEBROW}. IEEE ISWTA 2026 (LogTransAD), UAV detection, {total:,} contributions, {streak}-day streak.")}</a><br>',
         img("orbit.svg", f"{total:,} contributions in {year}, one square per day") + "<br>",
         img("climb.svg", f"Contributions month by month in {year} and this month day by day") + "<br>",
         img("rhythm.svg", "When I commit, by weekday and hour, and the words I use most"),

@@ -380,7 +380,10 @@ class TestTask3OrbitCard(unittest.TestCase):
 
         self.assertIn("contributions,", out)
         self.assertIn("one day at a time", out)
-        self.assertIn("Each square is a day in 2026. Busiest: November, mostly evenings", out)
+        self.assertIn("Each square is a day in 2026", out)
+        self.assertNotIn("Busiest:", out)
+        pings = [el for el in root.iter(f"{SVG_NS}circle") if "ping" in (el.attrib.get("class") or "").split()]
+        self.assertEqual(len(pings), 1)
         for banned in ("[02]", "02 / 04"):
             self.assertNotIn(banned, out)
 
@@ -412,7 +415,8 @@ class TestTask3OrbitCard(unittest.TestCase):
             if "orb-still" in (el.attrib.get("class") or "").split()
         )
         self.assertEqual(len(still_group.findall(f".//{SVG_NS}rect")), 366)
-        self.assertIn("Each square is a day in 2028. Busiest: February, mostly late nights", out)
+        self.assertIn("Each square is a day in 2028", out)
+        self.assertNotIn("Busiest:", out)
 
     def test_orbit_edge_cases_and_dark(self):
         base = load_data()
@@ -425,7 +429,7 @@ class TestTask3OrbitCard(unittest.TestCase):
         zero_svg = render_cards.orbit_card(zero)
         assert_safe_svg(self, zero_svg)
         self.assertEqual(len(ET.fromstring(zero_svg).findall(f".//{SVG_NS}animateMotion")), 365)
-        self.assertIn("Each square is a day in 2026.", zero_svg)
+        self.assertIn("Each square is a day in 2026", zero_svg)
 
         big = {**base, "stats": {**base["stats"], "total": 12345}}
         big_svg = render_cards.orbit_card(big)
@@ -603,7 +607,7 @@ class TestTask5RhythmCard(unittest.TestCase):
             "6 AM", "noon", "6 PM", "midnight",
             "fewer", "more", "contributions per weekday and hour, UTC+7",
             "EVENINGS",
-            ">log<", ">card<", ">claude<",
+            ">log<", ">pr<", ">docs<",
         ):
             self.assertIn(needle, out)
 
@@ -631,7 +635,7 @@ class TestTask5RhythmCard(unittest.TestCase):
         out = render_cards.rhythm_card(base)
         root = ET.fromstring(out)
 
-        idle = {"clock-sweep", "underline", "ping"}
+        idle = {"clock-sweep", "underline", "ping", "word-idle"}
         delays = []
         for el in root.iter():
             classes = set((el.attrib.get("class") or "").split())
@@ -755,10 +759,7 @@ class TestTask6WireUp(unittest.TestCase):
                 r'<img src="\./cards/cover\.svg\?v=[0-9a-f]+" width="100%"[^>]*/></picture></a>'
             )
             self.assertRegex(readme, cover_link_re)
-            # Selected Work table sits between cover and orbit
-            self.assertIn("LogTransAD", readme)
-            self.assertLess(readme.index("./cards/cover.svg"), readme.index("LogTransAD"))
-            self.assertLess(readme.index("LogTransAD"), readme.index("./cards/orbit.svg"))
+            self.assertNotIn("<table", readme)
             # Native HTML footer links (no link-*.svg images)
             for t, u in render_cards.FOOTER_LINKS:
                 self.assertIn(f'<a href="{u}"><code>{t} ↗</code></a>', readme)
@@ -772,7 +773,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
     CARD_IDLE = {
         "cover": ("float", "drift"),
         "climb": ("beat",),
-        "rhythm": ("ping",),
+        "rhythm": ("ping", "word-idle"),
     }
 
     def tearDown(self):
@@ -919,9 +920,13 @@ class TestTask7IdleAnimations(unittest.TestCase):
         self.assertIn(".ping", rm)
 
         # Static words should not carry misleading hyperlink underline animations,
-        # and non-ASCII Vietnamese fragments must be filtered out of the Latin-only font.
+        # top 5 words carry subtle .word-idle spotlight animation, and non-ASCII fragments are filtered out.
         ulines = [el for el in root.iter() if "underline" in (el.attrib.get("class") or "").split()]
         self.assertEqual(ulines, [])
+        word_idles = [el for el in root.iter(f"{SVG_NS}g") if "word-idle" in (el.attrib.get("class") or "").split()]
+        self.assertEqual(len(word_idles), 5)
+        self.assertRegex(css, r"\.word-idle\{[^}]*10s[^}]*infinite[^}]*\}")
+        self.assertIn(".word-idle", rm)
         for el in root.iter(f"{SVG_NS}text"):
             if "stand" in (el.attrib.get("class") or "").split() and float(el.attrib["x"]) >= 524:
                 self.assertTrue((el.text or "").isascii(), f"non-ASCII word in Latin-only font: {el.text!r}")
