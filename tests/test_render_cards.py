@@ -65,7 +65,8 @@ class TestTask1PaletteAndMotion(unittest.TestCase):
         self.assertEqual(light["MUTED"], "#6d675d")
         self.assertEqual(light["EMPTY"], "#e7e2d6")
         self.assertEqual(light["MUSTARD"], "#d9a63a")
-        self.assertEqual(light["GREEN"], "#5c8a4a")
+        self.assertEqual(light["MUSTARD_INK"], "#8a6312")
+        self.assertEqual(light["GREEN"], "#3f6b32")
         self.assertEqual(light["BLUE"], "#2c5d8a")
         self.assertEqual(light["HILITE"], "#e3c04b")
 
@@ -174,7 +175,7 @@ class TestTask2CoverCard(unittest.TestCase):
                 self.assertIsNotNone(dl, f"missing animation-delay on {child_classes}")
                 dur_val = float(dm.group(1))
                 del_val = float(dl.group(1))
-                self.assertGreaterEqual(del_val, 4.0)
+                self.assertGreaterEqual(del_val, 1.5)
                 if "drift" in child_classes:
                     sq_durs.append(dur_val)
                 else:
@@ -183,9 +184,9 @@ class TestTask2CoverCard(unittest.TestCase):
                 self.assertIsNotNone(m)
                 pops.append(float(m.group(1)))
         self.assertGreaterEqual(len(pops), 12)
-        self.assertAlmostEqual(pops[0], 2.80, places=2)
+        self.assertAlmostEqual(pops[0], 0.55, places=2)
         for a, b in zip(pops, pops[1:]):
-            self.assertAlmostEqual(b - a, 0.06, places=2)
+            self.assertAlmostEqual(b - a, 0.05, places=2)
         self.assertGreaterEqual(len(piece_durs), 6)
         self.assertGreaterEqual(len(sq_durs), 5)
         self.assertTrue(all(5.0 <= d <= 8.0 for d in piece_durs), f"piece durations out of 5..8s: {piece_durs}")
@@ -244,8 +245,8 @@ class TestTask2CoverCard(unittest.TestCase):
                 portfolio_box = box
 
         self.assertIsNotNone(lang_box)
-        self.assertAlmostEqual(lang_box[0], 200.0, places=1)
-        self.assertAlmostEqual(lang_box[1], 494.0, places=1)
+        self.assertAlmostEqual(lang_box[1], 526.0, places=1)
+        self.assertAlmostEqual((lang_box[0] + lang_box[2]) / 2, render_cards.W / 2, delta=1.0)
         self.assertIsNotNone(streak_box)
         self.assertAlmostEqual(streak_box[0], expected_streak_x, places=1)
         self.assertAlmostEqual(streak_box[1], 398.0, places=1)
@@ -254,7 +255,7 @@ class TestTask2CoverCard(unittest.TestCase):
         self.assertIsNotNone(paper_box)
         self.assertAlmostEqual(paper_box[0], 248.0, places=1)
         self.assertIsNotNone(portfolio_box)
-        self.assertAlmostEqual(portfolio_box[1], 594.0, places=1)
+        self.assertAlmostEqual(portfolio_box[1], 592.0, places=1)
         self.assertGreaterEqual(len(square_boxes), 5)
 
         def overlaps(a, b):
@@ -272,13 +273,7 @@ class TestTask2CoverCard(unittest.TestCase):
             self.assertFalse(overlaps(streak_box, hb), f"streak {streak_box} touches headline {hb}")
 
         for pb in piece_boxes:
-            if pb == lang_box:
-                self.assertTrue(overlaps(pb, tagline_box), "lang pill should slightly overlap tagline")
-                v_overlap = min(pb[3], tagline_box[3]) - max(pb[1], tagline_box[1])
-                self.assertGreater(v_overlap, 0)
-                self.assertLessEqual(v_overlap, 14)
-            else:
-                self.assertFalse(overlaps(pb, tagline_box), f"piece {pb} touches tagline")
+            self.assertFalse(overlaps(pb, tagline_box), f"piece {pb} touches tagline")
             self.assertFalse(overlaps(pb, portfolio_box), f"piece {pb} touches PORTFOLIO")
             if pb != lang_box:
                 self.assertFalse(overlaps(pb, lang_box), f"piece {pb} touches lang pill")
@@ -345,9 +340,7 @@ class TestTask3OrbitCard(unittest.TestCase):
         self.assertIsNotNone(still_group)
         self.assertEqual(len(still_group.findall(f".//{SVG_NS}rect")), len(expected_days))
 
-        # Every square loops over ORBIT_PERIOD, wheels in to land at 2.9s, holds, and fades out
-        period = render_cards.ORBIT_PERIOD
-        self.assertEqual(period, 14.0)
+        # Every square plays a single-pass spiral entrance and holds (fill="freeze")
         anim_group = next(
             (el for el in root.iter(f"{SVG_NS}g") if "orb-anim" in (el.attrib.get("class") or "").split()),
             None,
@@ -360,38 +353,17 @@ class TestTask3OrbitCard(unittest.TestCase):
             op = rect.find(f"{SVG_NS}animate")
             self.assertIsNotNone(m)
             self.assertIsNotNone(op)
-            self.assertEqual(m.attrib.get("begin"), "0s")
-            self.assertEqual(float(m.attrib["dur"].rstrip("s")), period)
-            self.assertEqual(m.attrib.get("repeatCount"), "indefinite")
+            self.assertEqual(m.attrib.get("fill"), "freeze")
+            self.assertNotEqual(m.attrib.get("repeatCount"), "indefinite")
             self.assertEqual(m.attrib.get("calcMode"), "spline")
-            self.assertEqual(m.attrib.get("keyPoints"), "0;0;1;1")
-            self.assertEqual(m.attrib.get("keySplines"), "0 0 1 1;0.35 0.15 0.2 1;0 0 1 1")
-            kt = [float(x) for x in m.attrib["keyTimes"].split(";")]
-            self.assertEqual(len(kt), 4)
-            self.assertEqual(kt[0], 0.0)
-            self.assertEqual(kt[-1], 1.0)
-            self.assertEqual(kt, sorted(kt))
-            self.assertGreaterEqual(kt[1], round(0.2 / period, 4))
-            self.assertAlmostEqual(kt[2], 2.9 / period, delta=0.001)
-
+            self.assertEqual(m.attrib.get("keyPoints"), "0;1")
+            self.assertEqual(m.attrib.get("keyTimes"), "0;1")
+            self.assertEqual(m.attrib.get("keySplines"), "0.35 0.15 0.2 1")
             self.assertEqual(op.attrib.get("attributeName"), "opacity")
-            self.assertEqual(op.attrib.get("begin"), "0s")
-            self.assertEqual(float(op.attrib["dur"].rstrip("s")), period)
-            self.assertEqual(op.attrib.get("repeatCount"), "indefinite")
-            okt = [float(x) for x in op.attrib["keyTimes"].split(";")]
-            self.assertEqual(len(okt), 6)
-            self.assertEqual(okt[0], 0.0)
-            self.assertEqual(okt[-1], 1.0)
-            self.assertEqual(okt, sorted(okt))
-            self.assertEqual(okt[1], kt[1])
-            self.assertLess(okt[2], kt[2])
-            self.assertLess(okt[3], okt[4])
-            self.assertLess(okt[4], 1.0)
+            self.assertEqual(op.attrib.get("fill"), "freeze")
             vals = [float(x) for x in op.attrib["values"].split(";")]
-            self.assertEqual(len(vals), 6)
-            self.assertEqual((vals[0], vals[1], vals[4], vals[5]), (0.0, 0.0, 0.0, 0.0))
-            self.assertGreater(vals[2], 0.0)
-            self.assertEqual(vals[2], vals[3])
+            self.assertEqual(vals[0], 0.0)
+            self.assertGreater(vals[1], 0.0)
 
         # Title digits, copy, and italic-only-for-numbers
         total_str = f"{data['stats']['total']:,}"
@@ -408,7 +380,7 @@ class TestTask3OrbitCard(unittest.TestCase):
 
         self.assertIn("contributions,", out)
         self.assertIn("one day at a time", out)
-        self.assertIn("Each square is a day in 2026. Busiest: November, mostly evenings.", out)
+        self.assertIn("Each square is a day in 2026. Busiest: November, mostly evenings", out)
         for banned in ("[02]", "02 / 04"):
             self.assertNotIn(banned, out)
 
@@ -440,7 +412,7 @@ class TestTask3OrbitCard(unittest.TestCase):
             if "orb-still" in (el.attrib.get("class") or "").split()
         )
         self.assertEqual(len(still_group.findall(f".//{SVG_NS}rect")), 366)
-        self.assertIn("Each square is a day in 2028. Busiest: February, mostly late nights.", out)
+        self.assertIn("Each square is a day in 2028. Busiest: February, mostly late nights", out)
 
     def test_orbit_edge_cases_and_dark(self):
         base = load_data()
@@ -631,7 +603,7 @@ class TestTask5RhythmCard(unittest.TestCase):
             "6 AM", "noon", "6 PM", "midnight",
             "fewer", "more", "contributions per weekday and hour, UTC+7",
             "EVENINGS",
-            ">log<", ">pr<", ">docs<",
+            ">log<", ">card<", ">claude<",
         ):
             self.assertIn(needle, out)
 
@@ -674,7 +646,7 @@ class TestTask5RhythmCard(unittest.TestCase):
         top_els = [el for d, el in delays if d == max_delay]
         self.assertEqual(len(top_els), 1, f"expected unique max-delay element for band label, got {len(top_els)}")
         self.assertEqual((top_els[0].text or "").strip(), "EVENINGS")
-        self.assertGreaterEqual(max_delay, 2.8)
+        self.assertGreaterEqual(max_delay, 1.50)
 
         band_el = next(
             (el for el in root.iter() if "band" in (el.attrib.get("class") or "").split()),
@@ -682,7 +654,7 @@ class TestTask5RhythmCard(unittest.TestCase):
         )
         self.assertIsNotNone(band_el)
         band_delay = float(re.search(r"animation-delay:([0-9.]+)s", band_el.attrib["style"]).group(1))
-        self.assertGreaterEqual(band_delay, 2.45)
+        self.assertGreaterEqual(band_delay, 1.30)
         self.assertLess(band_delay, max_delay)
 
         # Late nights & mornings bands follow busiest_part without wrapping all 24 cols
@@ -759,7 +731,6 @@ class TestTask6WireUp(unittest.TestCase):
                 "orbit.svg", "orbit-dark.svg",
                 "climb.svg", "climb-dark.svg",
                 "rhythm.svg", "rhythm-dark.svg",
-                *(f"link-{t}.svg" for t, _ in render_cards.FOOTER_LINKS),
             }
             self.assertEqual(set(os.listdir(out_dir)), expected)
 
@@ -784,9 +755,15 @@ class TestTask6WireUp(unittest.TestCase):
                 r'<img src="\./cards/cover\.svg\?v=[0-9a-f]+" width="100%"[^>]*/></picture></a>'
             )
             self.assertRegex(readme, cover_link_re)
+            # Selected Work table sits between cover and orbit
+            self.assertIn("LogTransAD", readme)
+            self.assertLess(readme.index("./cards/cover.svg"), readme.index("LogTransAD"))
+            self.assertLess(readme.index("LogTransAD"), readme.index("./cards/orbit.svg"))
+            # Native HTML footer links (no link-*.svg images)
             for t, u in render_cards.FOOTER_LINKS:
-                self.assertIn(f'<a href="{u}"><img src="./cards/link-{t}.svg?v=', readme)
-            self.assertLess(readme.index("./cards/rhythm.svg"), readme.index("./cards/link-portfolio.svg"))
+                self.assertIn(f'<a href="{u}"><code>{t} ↗</code></a>', readme)
+            self.assertNotIn("link-portfolio.svg", readme)
+            self.assertLess(readme.index("./cards/rhythm.svg"), readme.index("<code>portfolio ↗</code>"))
 
 
 class TestTask7IdleAnimations(unittest.TestCase):
@@ -795,7 +772,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
     CARD_IDLE = {
         "cover": ("float", "drift"),
         "climb": ("beat",),
-        "rhythm": ("underline", "ping"),
+        "rhythm": ("ping",),
     }
 
     def tearDown(self):
@@ -839,7 +816,7 @@ class TestTask7IdleAnimations(unittest.TestCase):
                     if classes & set(self.CARD_IDLE[name]):
                         m = re.search(r"animation-delay:([0-9.]+)s", el.attrib.get("style", ""))
                         self.assertIsNotNone(m, f"{name} ({theme}): missing animation-delay on {classes}")
-                        self.assertGreaterEqual(float(m.group(1)), 3.20)
+                        self.assertGreaterEqual(float(m.group(1)), 1.50)
 
                 for cls in self.CARD_IDLE[name]:
                     self.assertIn(cls, seen_classes, f"{name} ({theme}): missing idle class .{cls}")
@@ -941,35 +918,13 @@ class TestTask7IdleAnimations(unittest.TestCase):
         self.assertRegex(css, r"\.ping\{[^}]*infinite[^}]*\}")
         self.assertIn(".ping", rm)
 
-        # Word underlines: 5 biggest words, 1.5px stroke in word color, 4px below baseline, 2s each in 10s loop
-        words_sorted = sorted(data["words"], key=lambda kv: -kv[1])[:5]
-        word_texts = {}
-        for el in root.iter(f"{SVG_NS}text"):
-            if "stand" in (el.attrib.get("class") or "").split():
-                word_texts[(el.text or "").strip()] = el
-
+        # Static words should not carry misleading hyperlink underline animations,
+        # and non-ASCII Vietnamese fragments must be filtered out of the Latin-only font.
         ulines = [el for el in root.iter() if "underline" in (el.attrib.get("class") or "").split()]
-        self.assertEqual(len(ulines), 5)
-        delays = []
-        for (w, _), ul in zip(words_sorted, ulines):
-            wt = word_texts[w]
-            wx = float(wt.attrib["x"])
-            wy = float(wt.attrib["y"])
-            fs = float(wt.attrib["font-size"])
-            expected_w = render_cards._word_w(w, fs)
-            self.assertEqual(ul.attrib.get("stroke"), wt.attrib.get("fill"))
-            self.assertEqual(ul.attrib.get("stroke-width"), "1.5")
-            pts = _path_points(ul.attrib["d"])
-            self.assertEqual(len(pts), 2)
-            self.assertAlmostEqual(pts[0][0], wx, delta=0.2)
-            self.assertAlmostEqual(pts[1][0] - pts[0][0], expected_w, delta=0.2)
-            self.assertAlmostEqual(pts[0][1], wy + 4, delta=0.1)
-            self.assertAlmostEqual(pts[1][1], wy + 4, delta=0.1)
-            delays.append(float(re.search(r"animation-delay:([0-9.]+)s", ul.attrib["style"]).group(1)))
-
-        self.assertEqual(delays, [3.2, 5.2, 7.2, 9.2, 11.2])
-        self.assertRegex(css, r"\.underline\{[^}]*10s[^}]*infinite[^}]*\}")
-        self.assertIn(".underline", rm)
+        self.assertEqual(ulines, [])
+        for el in root.iter(f"{SVG_NS}text"):
+            if "stand" in (el.attrib.get("class") or "").split() and float(el.attrib["x"]) >= 524:
+                self.assertTrue((el.text or "").isascii(), f"non-ASCII word in Latin-only font: {el.text!r}")
 
         # Dots, words, and evenings band stay still; removed classes are absent
         dots_g = next(el for el in root.iter(f"{SVG_NS}g") if "rhythm-dots" in (el.attrib.get("class") or "").split())
