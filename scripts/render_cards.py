@@ -704,8 +704,9 @@ def climb_card(data):
         )
         sy_at = at(0.55 + ref.month * 0.07 + 0.4)
         stats_svg = "".join(
-            f'<text x="{lx + j * lw / 3:.1f}" y="324" font-family="{SERIF}" font-size="22" fill="{INK}">{val}</text>'
-            f'<text x="{lx + j * lw / 3:.1f}" y="342" font-family="{MONO}" font-size="10" letter-spacing="1.1" '
+            # centred under each third of the chart (Jan-Apr, May-Aug, Sep-Dec)
+            f'<text x="{lx + (j + 0.5) * lw / 3:.1f}" y="324" text-anchor="middle" font-family="{SERIF}" font-size="22" fill="{INK}">{val}</text>'
+            f'<text x="{lx + (j + 0.5) * lw / 3:.1f}" y="342" text-anchor="middle" font-family="{MONO}" font-size="10" letter-spacing="1.1" '
             f'fill="{MUTED}">{lbl}</text>'
             for j, (lbl, val) in enumerate(year_stats)
         )
