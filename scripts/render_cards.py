@@ -41,10 +41,10 @@ TILES = [  # (file, label, colour key, big text, italic word, blurb)
     ("build", "BUILD", "studio", "2", "systems", "Public projects on GitHub; the number is counted by the fetch script."),
 ]
 FOOTER_LINKS = [("portfolio", "https://thinhphatho.pages.dev/"),
-                ("facebook", "https://www.facebook.com/miyxotkem.ne"),
-                ("instagram", "https://www.instagram.com/fettuccinecarbonaraghhh"),
                 ("resume", "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"),
-                ("email", "mailto:hothinhphat06@gmail.com")]
+                ("email", "mailto:hothinhphat06@gmail.com"),
+                ("facebook", "https://www.facebook.com/miyxotkem.ne"),
+                ("instagram", "https://www.instagram.com/fettuccinecarbonaraghhh")]
 
 # ---- tokens -----------------------------------------------------------------
 # Two palettes. Every card is drawn once per theme (name.svg, name-dark.svg) and
@@ -56,12 +56,14 @@ THEMES = {
         INK="#1a1916",
         MUTED="#6d675d",
         MUSTARD="#d9a63a",
-        GREEN="#5c8a4a",
+        MUSTARD_INK="#8a6312", # WCAG AA (>=4.5:1) mustard for text on warm paper
+        GREEN="#3f6b32",       # WCAG AA (>=4.5:1) with white text & on warm paper
         BLUE="#2c5d8a",
         HILITE="#e3c04b",
-        LEVELS=["#e7e2d6", "#e3c98d", "#d9a63a", "#5c8a4a", "#2c5d8a"],
-        ACCENT="#d97757",      # footer links
+        LEVELS=["#e7e2d6", "#e3c98d", "#d9a63a", "#3f6b32", "#2c5d8a"],
+        ACCENT="#b85435",      # WCAG AA (>=4.5:1) on white
         GREY_BAR="#cdc6b8",
+        ISSUES_BAR="#1a1916",
     ),
     "dark": dict(
         PAPER="#1c1b19",       # warm charcoal, a step above GitHub's dark page
@@ -69,12 +71,14 @@ THEMES = {
         INK="#f2efe6",
         MUTED="#9c968a",
         MUSTARD="#e4b54b",
+        MUSTARD_INK="#e4b54b",
         GREEN="#7db268",
         BLUE="#6ea4d6",
         HILITE="#edd064",
         LEVELS=["#2c2a26", "#7a6639", "#e4b54b", "#7db268", "#6ea4d6"],
-        ACCENT="#d97757",
+        ACCENT="#e0896b",
         GREY_BAR="#4a463f",
+        ISSUES_BAR="#c87d63",  # muted terracotta instead of harsh white
     ),
 }
 THEME = "light"
@@ -117,6 +121,7 @@ CSS = """
 @keyframes drift{0%,100%{transform:none}33%{transform:translate(4px,-4px) rotate(6deg)}67%{transform:translate(-4px,-2px) rotate(-6deg)}}
 @keyframes ping{0%{transform:scale(1);opacity:.55}80%,100%{transform:scale(2.6);opacity:0}}
 @keyframes underline{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}5%{stroke-dashoffset:0;opacity:1}16%{stroke-dashoffset:0;opacity:1}20%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes wordwave{0%,36%,100%{transform:translateY(0)}18%{transform:translateY(-7px)}}
 @keyframes band{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
 @keyframes ldout{to{opacity:0;transform:translateY(-14px) scale(.92)}}
 @keyframes barin{from{transform:scaleX(0)}to{transform:none}}
@@ -137,13 +142,14 @@ CSS = """
 .drift{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite}
 .ping{transform-box:fill-box;transform-origin:center;animation:ping 2.4s ease-out infinite}
 .underline{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;animation:underline 10s ease-out infinite}
+.word-idle{transform-box:fill-box;transform-origin:center bottom;animation:wordwave 10s ease-in-out infinite}
 .band{opacity:0;transform-box:fill-box;transform-origin:center;animation:band .7s cubic-bezier(.2,.75,.2,1) both}
 .ld{transform-box:fill-box;transform-origin:center;animation:ldout .45s ease-in 1s both}
 .barin{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:barin .5s cubic-bezier(.2,.7,.2,1) both}
 .monoin{opacity:0;transform-box:fill-box;transform-origin:center;animation:monoin .45s cubic-bezier(.2,.7,.2,1) 1s both}
 .odo{animation:odo 1.6s cubic-bezier(.3,.7,.1,1) both}
 .orb-still{display:none}
-@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.comet,.underline,.ld,.orb-anim{display:none!important;animation:none!important}.orb-still{display:inline!important}}
+@media (prefers-reduced-motion: reduce){.u,.i,.b,.grow,.d,.drop,.t,.draw,.stand,.pop,.float,.drift,.band,.monoin,.odo,.word-idle{animation:none!important;opacity:1!important;transform:none!important;clip-path:none!important;stroke-dashoffset:0!important}.beat{animation:none}.shine,.pulse,.ping,.comet,.underline,.ld,.orb-anim,.orb-sat{display:none!important;animation:none!important}.orb-still{display:inline!important}}
 """
 
 _font_cache = {}
@@ -241,39 +247,30 @@ def cover(data):
         card(W, h),
         '<g clip-path="url(#cov-clip)">',
         f'<g transform="translate({W * (1 - s_cov) / 2:.2f} 0) scale({s_cov:.4f})">',
-        # 1. Loader (0 - 1.0 s, fades out 1.0 - 1.45 s)
-        '<g class="ld">',
-        f'<text x="{W/2:.0f}" y="312" text-anchor="middle" font-family="{SERIF}" font-size="40" '
-        f'letter-spacing="3.5" fill="{INK}">{escape(FIRST)} {escape(LAST)}</text>',
-        f'<text x="{W/2:.0f}" y="335" text-anchor="middle" font-family="{SANS}" font-size="10.5" '
-        f'letter-spacing="7.5" fill="{INK}">SOFTWARE ENGINEERING</text>',
-        f'<rect class="barin"{at(.15)} x="366" y="350" width="44" height="4" fill="{MUSTARD}"/>',
-        f'<rect class="barin"{at(.30)} x="418" y="350" width="44" height="4" fill="{GREEN}"/>',
-        f'<rect class="barin"{at(.45)} x="470" y="350" width="44" height="4" fill="{BLUE}"/>',
-        '</g>',
-        # 2. Top monogram (1.0 - 1.45 s) & corner labels (~3.4 s)
-        f'<g transform="translate({W/2:.0f} 22)"><g class="monoin">'
+        # 1. Top monogram & corner labels (no splash delay: immediate content)
+        f'<g transform="translate({W/2:.0f} 22)"><g class="u"{at(0.05)}>'
         f'<text x="0" y="22" text-anchor="middle" font-family="{SERIF}" font-size="28" fill="{INK}">P</text>'
         f'<rect x="-18.5" y="28" width="9" height="9" fill="{MUSTARD}"/>'
         f'<rect x="-4.5" y="28" width="9" height="9" fill="{GREEN}"/>'
         f'<rect x="9.5" y="28" width="9" height="9" fill="{BLUE}"/>'
         f'</g></g>',
-        f'<text class="u"{at(3.40)} x="34" y="42" font-family="{SANS}" font-size="14" fill="{MUTED}">{escape(EYEBROW)}</text>',
-        f'<text class="u"{at(3.40)} x="{W-34}" y="42" text-anchor="end" font-family="{SANS}" font-size="14" fill="{MUTED}">HCMC · {escape(year)}</text>',
-        # 3. Headline lines (.stand from 1.5 s, ~0.18 s apart)
-        f'<text class="stand"{at(1.50)} x="{W/2:.0f}" y="216" text-anchor="middle" font-family="{SERIF}" '
+        f'<text class="u"{at(0.85)} x="34" y="42" font-family="{SANS}" font-size="14" fill="{MUTED}">{escape(EYEBROW)}</text>',
+        f'<text class="u"{at(0.85)} x="{W-34}" y="42" text-anchor="end" font-family="{SANS}" font-size="14" fill="{MUTED}">HCMC · {escape(year)}</text>',
+        # 2. Headline lines (.stand from 0.08 s, 0.12 s apart)
+        f'<text class="stand"{at(0.08)} x="{W/2:.0f}" y="216" text-anchor="middle" font-family="{SERIF}" '
         f'font-size="180" fill="{INK}">{escape(FIRST)}</text>',
-        f'<text class="stand"{at(1.68)} x="{W/2:.0f}" y="398" text-anchor="middle" font-family="{SERIF}" '
+        f'<text class="stand"{at(0.20)} x="{W/2:.0f}" y="398" text-anchor="middle" font-family="{SERIF}" '
         f'font-size="205" fill="{INK}">{escape(LAST)}</text>',
-        f'<text class="stand"{at(1.86)} x="{W/2:.0f}" y="504" text-anchor="middle" font-family="{SERIF}" '
+        f'<text class="stand"{at(0.32)} x="{W/2:.0f}" y="504" text-anchor="middle" font-family="{SERIF}" '
         f'font-size="84" fill="{INK}">{escape(TAGLINE)}</text>',
     ]
 
-    # 4. Collage pieces (.pop from 2.8 s, 0.06 s apart, largest first)
+    # 3. Collage pieces (.pop from 0.55 s, 0.05 s apart, largest first)
     def pill(w_px, inner, r=16, h_px=32):
         return f'<rect width="{w_px:.1f}" height="{h_px}" rx="{r}" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>{inner}'
 
     rw, rh = 164, 98
+    drone_box_fill = ' fill="#1a1916" fill-opacity="0.22"' if dark else ' fill="none"'
     research_svg = (
         f'<rect width="{rw}" height="{rh}" rx="8" fill="{BLUE}" filter="url(#cov-sh)"/>'
         f'<rect width="{rw}" height="{rh}" rx="8" fill="url(#cov-gr)"/>'
@@ -284,28 +281,28 @@ def cover(data):
         f'<ellipse cx="-21" cy="11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="11" rx="9.5" ry="2.5"/>'
         f'</g>'
         f'<g class="beat">'
-        f'<rect x="84" y="16" width="58" height="39" fill="none" stroke="{HILITE}" stroke-width="1.6"/>'
-        f'<rect x="84" y="5" width="55" height="11" fill="{HILITE}"/>'
-        f'<text x="88" y="13" font-family="{MONO}" font-size="7.5" fill="#1a1916">drone 0.98</text>'
+        f'<rect x="84" y="16" width="58" height="39"{drone_box_fill} stroke="{HILITE}" stroke-width="1.8"/>'
+        f'<rect x="84" y="4" width="58" height="12" fill="{HILITE}"/>'
+        f'<text x="87" y="12.5" font-family="{MONO}" font-size="8.5" fill="#1a1916">drone 0.98</text>'
         f'</g>'
-        f'<text x="12" y="66" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.78">{escape(res[1])}</text>'
+        f'<text x="12" y="65" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.92">{escape(res[1])}</text>'
         f'<text x="12" y="87" font-family="{SERIF}" font-size="22" fill="{on_dark_accent}">{escape(res[3])} {escape(res[4])}</text>'
     )
 
     pw, ph = 124, 92
     paper_svg = (
         f'<rect width="{pw}" height="{ph}" rx="8" fill="{MUSTARD}" filter="url(#cov-sh)"/>'
-        f'<text x="11" y="21" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="#1a1916" opacity="0.75">{escape(pap[1])}</text>'
+        f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="#1a1916" opacity="0.88">{escape(pap[1])}</text>'
         f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="#1a1916">{escape(pap[3])}</text>'
         f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="#1a1916"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
     )
 
-    bw, bh = 108, 86
+    bw, bh = 112, 86
     build_svg = (
         f'<rect width="{bw}" height="{bh}" rx="8" fill="{GREEN}" filter="url(#cov-sh)"/>'
-        f'<text x="11" y="21" font-family="{MONO}" font-size="9" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.82">{escape(bld[1])}</text>'
+        f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.95">{escape(bld[1])}</text>'
         f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(str(data.get("systems") or bld[3]))}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
-        f'<text x="11" y="71" font-family="{SANS}" font-size="10" fill="{on_dark_accent}" opacity="0.82">shipped</text>'
+        f'<text x="11" y="72" font-family="{SANS}" font-size="11" fill="{on_dark_accent}" opacity="0.95">shipped</text>'
     )
 
     def chip(val_svg, label_txt, min_w=118):
@@ -313,7 +310,7 @@ def cover(data):
         body = (
             f'<rect width="{w_px}" height="62" rx="8" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>'
             f'{val_svg}'
-            f'<text x="12" y="49" font-family="{MONO}" font-size="9" letter-spacing="1.1" fill="{MUTED}">{escape(label_txt)}</text>'
+            f'<text x="12" y="49" font-family="{MONO}" font-size="10" letter-spacing="1.1" fill="{MUTED}">{escape(label_txt)}</text>'
         )
         return w_px, 62, body
 
@@ -323,38 +320,58 @@ def cover(data):
         min_w=max(118, len(total_str) * 14 + 30),
     )
 
+    month_totals = {}
+    for d in days:
+        if d["date"][:4] == year and d.get("count"):
+            m = int(d["date"][5:7])
+            month_totals[m] = month_totals.get(m, 0) + d["count"]
+    busiest_chip = None
+    if month_totals:
+        best_m = max(month_totals, key=month_totals.get)
+        best_m_name = datetime.date(int(year), best_m, 1).strftime("%b")
+        best_m_cnt = f"{month_totals[best_m]:,}"
+        bw_m, bh_m, busiest_svg = chip(
+            f'<text x="12" y="34" font-family="{SERIF}" font-size="25" fill="{INK}">'
+            f'{escape(best_m_name)} <tspan font-style="italic" fill="{MUSTARD_INK}">{best_m_cnt}</tspan></text>',
+            "BUSIEST MONTH",
+            min_w=max(124, round((len(best_m_name) + 1 + len(best_m_cnt)) * 12 + 28)),
+        )
+        busiest_chip = (bw_m * bh_m, 68, 266, busiest_svg, False)
+
     part_text = f"mostly {part}"
     part_w = max(116, len(part_text) * 6.0 + 28)
-    part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12" fill="{INK}">{escape(part_text)}</text>')
+    part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{escape(part_text)}</text>')
 
     streak_w = max(116, len(f"{streak}-day streak") * 6.4 + 42)
     streak_svg = pill(
         streak_w,
-        f'<text x="{streak_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12" fill="{INK}">'
+        f'<text x="{streak_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">'
         f'⚡ <tspan font-family="{SERIF}" font-style="italic" font-size="16">{streak}</tspan>-day streak</text>',
     )
 
     pieces = [
         (rw * rh, 500, 208, research_svg, False),
         (pw * ph, 248, 300, paper_svg, False),
-        (bw * bh, 766, 58, build_svg, False),
+        (bw * bh, 746, 72, build_svg, False),
         (cw * ch, W - 34 - cw, 224, contrib_svg, False),
         (part_w * 32, 92, 196, part_svg, False),
         (streak_w * 32, 682 - streak_w / 2, 398, streak_svg, False),
     ]
+    if busiest_chip:
+        pieces.append(busiest_chip)
     if langs:
         lang_text = " · ".join(langs)
-        lang_w = max(130, len(lang_text) * 5.8 + 30)
-        lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12" fill="{INK}">{escape(lang_text)}</text>')
-        pieces.append((lang_w * 32, 200, 494, lang_svg, False))
+        lang_w = max(130, len(lang_text) * 6.2 + 32)
+        lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{escape(lang_text)}</text>')
+        pieces.append((lang_w * 32, (W - lang_w) / 2, 526, lang_svg, False))
 
     squares = [
         (26, 17, 814, 388, GREEN),
         (24, 16, 46, 114, MUSTARD),
-        (22, 14, 628, 544, MUSTARD),
+        (22, 14, 650, 544, MUSTARD),
         (18, 13, 794, 174, BLUE),
         (18, 13, 128, 384, INK),
-        (16, 11, 224, 546, GREEN),
+        (16, 11, 208, 546, GREEN),
         (16, 10, 34, 344, BLUE),
     ]
     for sw, sh, sx, sy, scol in squares:
@@ -366,22 +383,22 @@ def cover(data):
         if is_sq:
             cls = "float drift"
             dur = 9.0 + (sq_idx % 7) * 0.5
-            fdel = 4.20 + sq_idx * 0.25
+            fdel = 1.80 + sq_idx * 0.25
             sq_idx += 1
         else:
             cls = "float"
             dur = 5.0 + (p_idx % 7) * 0.5
-            fdel = 4.20 + p_idx * 0.25
+            fdel = 1.80 + p_idx * 0.25
             p_idx += 1
-        b.append(f'<g transform="translate({px:.1f} {py:.1f})"><g class="pop"{at(2.80 + i * 0.06)}>'
+        b.append(f'<g transform="translate({px:.1f} {py:.1f})"><g class="pop"{at(0.55 + i * 0.05)}>'
                  f'<g class="{cls}" style="animation-duration:{dur:.1f}s;animation-delay:{fdel:.2f}s">{inner}</g></g></g>')
 
-    # 5. Bottom centred PORTFOLIO pill (~3.4 s)
-    btn_w, btn_h = 132, 34
-    btn_txt = (f'<text x="{btn_w/2:.1f}" y="21.5" text-anchor="middle" font-family="{SANS}" '
-               f'font-weight="600" font-size="13" letter-spacing="0.6" fill="{INK}">PORTFOLIO ↗</text>')
-    b.append(f'<g transform="translate({(W - btn_w)/2:.1f} 594)"><g class="u"{at(3.40)}>'
-             f'{pill(btn_w, btn_txt, r=17, h_px=btn_h)}</g></g>')
+    # 4. Bottom centred PORTFOLIO pill (~0.95 s)
+    btn_w, btn_h = 136, 36
+    btn_txt = (f'<text x="{btn_w/2:.1f}" y="22.5" text-anchor="middle" font-family="{SANS}" '
+               f'font-weight="600" font-size="13.5" letter-spacing="0.6" fill="{INK}">PORTFOLIO ↗</text>')
+    b.append(f'<g transform="translate({(W - btn_w)/2:.1f} 592)"><g class="u"{at(0.95)}>'
+             f'{pill(btn_w, btn_txt, r=18, h_px=btn_h)}</g></g>')
     b.append("</g></g>")
 
     label = (f"{FIRST} {LAST}, {TAGLINE}. {EYEBROW}. "
@@ -431,11 +448,9 @@ def orbit_card(data):
     past_nz = sorted(d["count"] for d in days if d["count"])
     cuts = [past_nz[int(len(past_nz) * q)] for q in (.25, .55, .85)] if past_nz else [1, 2, 3]
 
-    p = ORBIT_PERIOD
-    dur_attr = f"{p:g}s"
-    kt_fade_out_0 = _kt((p - 1.6) / p)
-    kt_fade_out_1 = _kt((p - 0.9) / p)
-
+    # Single-pass spiral entrance (plays once over 2.1s and holds — never disappears mid-read)
+    today_iso = today.isoformat()
+    today_pos = None
     anim, still = [], []
     for i, d in enumerate(days):
         count = d["count"]
@@ -447,26 +462,23 @@ def orbit_card(data):
         theta = 2 * math.pi * i / n - math.pi / 2
         fx = round(cx + math.cos(theta) * rx_i - s / 2, 1) + 0.0
         fy = round(cy + math.sin(theta) * ry_i - s / 2, 1) + 0.0
+        if d["date"] == today_iso:
+            today_pos = (fx + s / 2, fy + s / 2, max(4.5, s * 0.65))
         col = LEVELS[lv]
         op = 0.35 if future else (0.7 if lv == 0 else 1)
 
         span = _spiral_span(theta)
-        raw_dur = 0.6 + span / (2 * math.pi) * 1.9
-        begin = max(0.2, round(2.9 - raw_dur, 2))
-        dur = round(2.9 - begin, 2)
-        path = spiral_path(theta, rx_i, ry_i, cx, cy)
-        kt_b = _kt(begin / p)
-        kt_land = _kt((begin + dur) / p)
-        kt_fade_in = _kt((begin + 0.12 * dur) / p)
+        raw_dur = 0.5 + span / (2 * math.pi) * 1.4
+        begin = max(0.10, round(2.1 - raw_dur, 2))
+        dur = round(2.1 - begin, 2)
+        path = spiral_path(theta, rx_i, ry_i, cx, cy, steps=14)
 
         anim.append(
             f'<rect x="{-s/2:.1f}" y="{-s/2:.1f}" width="{s:.1f}" height="{s:.1f}" rx="1.5" fill="{col}" opacity="0">'
-            f'<animateMotion path="{path}" begin="0s" dur="{dur_attr}" repeatCount="indefinite" '
-            f'calcMode="spline" keyPoints="0;0;1;1" keyTimes="0;{kt_b};{kt_land};1" '
-            f'keySplines="0 0 1 1;0.35 0.15 0.2 1;0 0 1 1"/>'
-            f'<animate attributeName="opacity" values="0;0;{op};{op};0;0" '
-            f'keyTimes="0;{kt_b};{kt_fade_in};{kt_fade_out_0};{kt_fade_out_1};1" '
-            f'begin="0s" dur="{dur_attr}" repeatCount="indefinite"/>'
+            f'<animateMotion path="{path}" begin="{begin:g}s" dur="{dur:g}s" fill="freeze" '
+            f'calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.35 0.15 0.2 1"/>'
+            f'<animate attributeName="opacity" values="0;{op}" begin="{begin:g}s" '
+            f'dur="{max(0.15, round(dur * 0.25, 2)):g}s" fill="freeze"/>'
             f'</rect>'
         )
         op_attr = f' opacity="{op}"' if op != 1 else ""
@@ -496,7 +508,7 @@ def orbit_card(data):
         cx_col = cur_x + digit_w / 2
         tspans = "".join(f'<tspan x="{cx_col:.1f}" dy="60">{d}</tspan>' for d in digits[1:])
         odo_parts.append(
-            f'<g class="odo"{at(1.80 + col_idx * 0.12)}>'
+            f'<g class="odo"{at(0.45 + col_idx * 0.10)}>'
             f'<text x="{cx_col:.1f}" y="{46 - 20 * 60}" text-anchor="middle" '
             f'font-family="{SERIF}" font-style="italic" font-size="{fs}" fill="{INK}">'
             f'{digits[0]}{tspans}</text></g>'
@@ -505,29 +517,66 @@ def orbit_card(data):
         col_idx += 1
     odo_parts.append("</svg>")
 
-    month_totals = {m: 0 for m in range(1, today.month + 1)}
-    for d in days:
-        if d["count"] is not None:
-            m = int(d["date"][5:7])
-            month_totals[m] = month_totals.get(m, 0) + d["count"]
-    best_m = max(month_totals, key=month_totals.get)
-    busiest_month = datetime.date(today.year, best_m, 1).strftime("%B")
-    part = busiest_part(data)
-    caption = f"Each square is a day in {today.year}. Busiest: {busiest_month}, mostly {part}."
+    tz_off = data.get("tz_offset", 7)
+    tzs = f"UTC{'+' if tz_off >= 0 else '-'}{abs(tz_off)}"
+    upd_note = ""
+    updated_raw = (data.get("updated") or "").strip()
+    if updated_raw:
+        try:
+            utc_dt = datetime.datetime.strptime(updated_raw.replace(" UTC", ""), "%Y-%m-%d %H:%M")
+            local_dt = utc_dt + datetime.timedelta(hours=tz_off)
+            upd_note = f" · Updated {local_dt:%b %d, %H:%M} {tzs}"
+        except ValueError:
+            pass
+    caption = f"Each square is a day in {today.year}{upd_note}."
+
+    today_ping = ""
+    if today_pos:
+        tx_, ty_, tr_ = today_pos
+        today_ping = (
+            f'<circle class="ping"{at(2.30)} cx="{tx_:.1f}" cy="{ty_:.1f}" r="{tr_:.1f}" '
+            f'fill="none" stroke="{INK}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0"/>'
+        )
+
+    # Planetary ring tracks + two orbiting satellites (continuous idle motion)
+    orx, ory = 352.0, 204.0
+    irx, iry = 266.0, 154.0
+    outer_path = f"M{cx:.1f},{cy - ory:.1f}A{orx:.1f},{ory:.1f} 0 1,1 {cx - 0.1:.1f},{cy - ory:.1f}Z"
+    inner_path = f"M{cx:.1f},{cy + iry:.1f}A{irx:.1f},{iry:.1f} 0 1,1 {cx + 0.1:.1f},{cy + iry:.1f}Z"
+    planetary_rings = (
+        f'<ellipse class="i"{at(0.60)} cx="{cx:.1f}" cy="{cy:.1f}" rx="{orx:.1f}" ry="{ory:.1f}" '
+        f'fill="none" stroke="{MUTED}" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="3 5"/>'
+        f'<ellipse class="i"{at(0.60)} cx="{cx:.1f}" cy="{cy:.1f}" rx="{irx:.1f}" ry="{iry:.1f}" '
+        f'fill="none" stroke="{MUTED}" stroke-opacity="0.14" stroke-width="0.9"/>'
+        f'<g class="orb-sat" opacity="0">'
+        f'<circle r="8.5" fill="{BLUE}" fill-opacity="0.18"/>'
+        f'<circle r="4" fill="{BLUE}"/>'
+        f'<animateMotion path="{outer_path}" begin="2.1s" dur="22s" repeatCount="indefinite"/>'
+        f'<animate attributeName="opacity" values="0;1" begin="2.1s" dur="0.6s" fill="freeze"/>'
+        f'</g>'
+        f'<g class="orb-sat" opacity="0">'
+        f'<circle r="6.5" fill="{MUSTARD}" fill-opacity="0.22"/>'
+        f'<circle r="3.2" fill="{MUSTARD}"/>'
+        f'<animateMotion path="{inner_path}" begin="2.2s" dur="30s" repeatCount="indefinite"/>'
+        f'<animate attributeName="opacity" values="0;1" begin="2.2s" dur="0.6s" fill="freeze"/>'
+        f'</g>'
+    )
 
     body = [
         f'<defs><clipPath id="orb-clip"><rect width="{W:.3f}" height="{card_h}" rx="14"/></clipPath></defs>',
         card(W, h),
         '<g clip-path="url(#orb-clip)">',
+        planetary_rings,
         f'<g class="orb-anim">{"".join(anim)}</g>',
         f'<g class="orb-still">{"".join(still)}</g>',
+        today_ping,
         '</g>',
-        f'<g class="stand" style="animation-delay:1.70s;font-size:{fs}px;transform-box:view-box;transform-origin:{cx:.0f}px {y1}px">',
+        f'<g class="stand" style="animation-delay:0.35s;font-size:{fs}px;transform-box:view-box;transform-origin:{cx:.0f}px {y1}px">',
         "".join(odo_parts),
         f'<text x="{x0 + num_w + gap_w:.1f}" y="{y1}" font-family="{SERIF}" font-size="{fs}" fill="{INK}">contributions,</text>',
         "</g>",
-        f'<text class="stand"{at(1.85)} x="{cx:.0f}" y="{y2}" text-anchor="middle" font-family="{SERIF}" font-size="{fs}" fill="{INK}">one day at a time</text>',
-        f'<text class="u"{at(3.10)} x="{cx:.0f}" y="{y3}" text-anchor="middle" font-family="{SANS}" font-size="14" fill="{MUTED}">{escape(caption)}</text>',
+        f'<text class="stand"{at(0.50)} x="{cx:.0f}" y="{y2}" text-anchor="middle" font-family="{SERIF}" font-size="{fs}" fill="{INK}">one day at a time</text>',
+        f'<text class="u"{at(0.95)} x="{cx:.0f}" y="{y3}" text-anchor="middle" font-family="{SANS}" font-size="15" fill="{MUTED}">{escape(caption)}</text>',
     ]
     label = f"{total_str} contributions, one day at a time. {caption}"
     return svg(W, h, "".join(body), ["serif", "serif-i", "sans"], label)
@@ -566,9 +615,9 @@ def climb_card(data):
         card(W, h),
         f'<text class="stand"{at(0.05)} x="{W/2:.0f}" y="62" text-anchor="middle" '
         f'font-family="{SERIF}" font-size="42" fill="{INK}">The climb, month by month</text>',
-        f'<text class="i"{at(0.45)} x="{lx}" y="100" font-family="{SANS}" font-size="12.5" fill="{MUTED}">'
+        f'<text class="i"{at(0.25)} x="{lx}" y="100" font-family="{SANS}" font-size="13.5" fill="{MUTED}">'
         f'{escape(left_cap)}</text>',
-        f'<text class="i"{at(0.45)} x="{rx}" y="100" font-family="{SANS}" font-size="12.5" fill="{MUTED}">'
+        f'<text class="i"{at(0.25)} x="{rx}" y="100" font-family="{SANS}" font-size="13.5" fill="{MUTED}">'
         f'This month · <tspan fill="{INK}">{escape(mname)}</tspan> · <tspan fill="{INK}">{m_total:,}</tspan> so far</text>',
     ]
 
@@ -625,8 +674,8 @@ def climb_card(data):
         col_l = BLUE if i == ref.month - 1 else MUTED
         op_l = ' opacity="0.45"' if i >= ref.month else ""
         b.append(
-            f'<text class="i"{at(0.50)} x="{lx + i * slot + slot / 2:.1f}" y="{base + 18}" '
-            f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{col_l}"{op_l}>'
+            f'<text class="i"{at(0.30)} x="{lx + i * slot + slot / 2:.1f}" y="{base + 19}" '
+            f'text-anchor="middle" font-family="{MONO}" font-size="12" fill="{col_l}"{op_l}>'
             f'{"JFMAMJJASOND"[i]}</text>'
         )
 
@@ -717,7 +766,7 @@ def climb_card(data):
         "commits": BLUE,
         "pull_requests": GREEN,
         "reviews": MUSTARD,
-        "issues": INK,
+        "issues": ISSUES_BAR,
         "repos": MUTED,
         "other": EMPTY,
     }
@@ -794,8 +843,8 @@ def climb_card(data):
         )
     for d in range(1, ndays + 1, 5):
         b.append(
-            f'<text class="i"{at(0.60)} x="{rx + (d - 1) * dslot + dslot / 2:.1f}" y="{base + 18}" '
-            f'text-anchor="middle" font-family="{MONO}" font-size="11" fill="{MUTED}">{d}</text>'
+            f'<text class="i"{at(0.35)} x="{rx + (d - 1) * dslot + dslot / 2:.1f}" y="{base + 19}" '
+            f'text-anchor="middle" font-family="{MONO}" font-size="12" fill="{MUTED}">{d}</text>'
         )
 
     # Legend with month.counts and last-month comparison
@@ -814,7 +863,7 @@ def climb_card(data):
             up = n > p
             comp_txt = f"{'↑ ' if up else ''}{pname} {p:,}"
             comp_col = BLUE if up else MUTED
-        item_w = 14 + len(main_txt) * 5.6 + (6 + len(comp_txt) * 6.0 if comp_txt else 0) + 12
+        item_w = 14 + len(main_txt) * 6.4 + (8 + len(comp_txt) * 6.8 if comp_txt else 0) + 16
         leg_rows.append((field, main_txt, comp_txt, comp_col, item_w))
     # Lay the legend out as a two-column grid so the second column lines up.
     col0_w = max((r[4] for r in leg_rows[0::2]), default=0)
@@ -827,17 +876,17 @@ def climb_card(data):
         leg_items.append(
             f'<rect x="{cur_lx:.1f}" y="{cur_ly - 8:.1f}" width="8" height="8" rx="1.5" '
             f'fill="{kind_color[field]}"{stroke}/>'
-            f'<text x="{cur_lx + 12:.1f}" y="{cur_ly:.1f}" font-family="{SANS}" font-size="11" fill="{INK}">'
+            f'<text x="{cur_lx + 12:.1f}" y="{cur_ly:.1f}" font-family="{SANS}" font-size="12" fill="{INK}">'
             f'{escape(main_txt)}'
-            + (f'<tspan font-family="{MONO}" font-size="10" fill="{comp_col}">  {escape(comp_txt)}</tspan>' if comp_txt else "")
+            + (f'<tspan font-family="{MONO}" font-size="11" fill="{comp_col}">  {escape(comp_txt)}</tspan>' if comp_txt else "")
             + '</text>'
         )
     if leg_items:
-        b.append(f'<g class="u"{at(2.70)}>{"".join(leg_items)}</g>')
+        b.append(f'<g class="u"{at(1.40)}>{"".join(leg_items)}</g>')
     else:
         b.append(
-            f'<text class="u"{at(2.70)} x="{rx}" y="{base + 42}" font-family="{SANS}" '
-            f'font-size="12" fill="{MUTED}">No contributions in {escape(mname)}</text>'
+            f'<text class="u"{at(1.40)} x="{rx}" y="{base + 42}" font-family="{SANS}" '
+            f'font-size="12.5" fill="{MUTED}">No contributions in {escape(mname)}</text>'
         )
 
     label = (f"The climb, month by month. {ref.year}: {tot_m:,} total. "
@@ -856,6 +905,11 @@ def _contiguous_run(cols):
 
 def _word_w(word, fs):
     return sum(0.28 if ch in "ilfjrt.,-!" else 0.68 if ch in "mwMW" else 0.46 for ch in word) * fs
+
+
+def _clean_words(raw_words):
+    """Keep ASCII words so Latin-only Instrument Serif never falls back to system fonts."""
+    return sorted(((w, c) for w, c in raw_words if w and w.isascii()), key=lambda kv: -kv[1])
 
 
 def rhythm_card(data):
@@ -912,12 +966,12 @@ def rhythm_card(data):
     band_y = gy - 4
     band_h = 7 * row_step + 8
     b.append(
-        f'<rect class="band"{at(2.50)} x="{band_x:.1f}" y="{band_y:.1f}" '
+        f'<rect class="band"{at(1.35)} x="{band_x:.1f}" y="{band_y:.1f}" '
         f'width="{band_w:.1f}" height="{band_h:.1f}" rx="6" fill="{BLUE}" fill-opacity="0.09"/>'
     )
     b.append(
-        f'<text class="u"{at(2.85)} x="{band_x + band_w / 2:.1f}" y="{gy - 10}" text-anchor="middle" '
-        f'font-family="{MONO}" font-size="9.5" letter-spacing="1.2" fill="{BLUE}">{escape(part.upper())}</text>'
+        f'<text class="u"{at(1.55)} x="{band_x + band_w / 2:.1f}" y="{gy - 10}" text-anchor="middle" '
+        f'font-family="{MONO}" font-size="11" letter-spacing="1.2" fill="{BLUE}">{escape(part.upper())}</text>'
     )
 
     # 7 x 24 dots, rows Mon..Sun, columns 6 AM -> 6 AM
@@ -927,8 +981,8 @@ def rhythm_card(data):
     busiest_cell = None
     for wd in range(7):
         b.append(
-            f'<text class="i"{at(0.40)} x="{gx - 10}" y="{gy + wd * row_step + row_step / 2 + 3.5:.1f}" '
-            f'text-anchor="end" font-family="{MONO}" font-size="10.5" fill="{MUTED}">{WEEKDAYS[wd][:3]}</text>'
+            f'<text class="i"{at(0.25)} x="{gx - 10}" y="{gy + wd * row_step + row_step / 2 + 4:.1f}" '
+            f'text-anchor="end" font-family="{MONO}" font-size="11.5" fill="{MUTED}">{WEEKDAYS[wd][:3]}</text>'
         )
         for col in range(24):
             hr = (col + 6) % 24
@@ -937,7 +991,7 @@ def rhythm_card(data):
             r = 2.8 + lv * 1.0
             cx = gx + col * col_step + col_step / 2
             cy = gy + wd * row_step + row_step / 2
-            delay = 0.50 + col * 0.05 + wd * 0.03
+            delay = 0.30 + col * 0.03 + wd * 0.02
             if busiest_cell is None or cnt > busiest_cell[0]:
                 busiest_cell = (cnt, cx, cy, r)
             dots.append(
@@ -957,32 +1011,32 @@ def rhythm_card(data):
                                  (12, "6 PM", "middle"), (18, "midnight", "middle"),
                                  (24, "6 AM", "end")):
         b.append(
-            f'<text class="i"{at(0.40)} x="{gx + col_idx * col_step:.1f}" y="{ay:.1f}" '
-            f'text-anchor="{anchor}" font-family="{MONO}" font-size="10.5" fill="{MUTED}">{lbl}</text>'
+            f'<text class="i"{at(0.25)} x="{gx + col_idx * col_step:.1f}" y="{ay:.1f}" '
+            f'text-anchor="{anchor}" font-family="{MONO}" font-size="11.5" fill="{MUTED}">{lbl}</text>'
         )
 
     # Legend
-    ly = 330
-    leg = [f'<text x="{gx}" y="{ly}" font-family="{SANS}" font-size="11" fill="{MUTED}">fewer</text>']
-    dot_x = gx + 36
+    ly = 332
+    leg = [f'<text x="{gx}" y="{ly}" font-family="{SANS}" font-size="12" fill="{MUTED}">fewer</text>']
+    dot_x = gx + 38
     for lv_i, col in enumerate(LEVELS):
         leg.append(f'<circle cx="{dot_x + lv_i * 14:.1f}" cy="{ly - 3.5}" r="{2.5 + lv_i * 0.8:.1f}" fill="{col}"/>')
     leg.append(
-        f'<text x="{dot_x + 5 * 14 - 2:.1f}" y="{ly}" font-family="{SANS}" font-size="11" fill="{MUTED}">'
+        f'<text x="{dot_x + 5 * 14 - 2:.1f}" y="{ly}" font-family="{SANS}" font-size="12" fill="{MUTED}">'
         f'more · contributions per weekday and hour, {escape(tzs)}</text>'
     )
-    b.append(f'<g class="i"{at(0.40)}>{"".join(leg)}</g>')
+    b.append(f'<g class="i"{at(0.30)}>{"".join(leg)}</g>')
 
     # Right: WHAT I COMMIT
     rx = 524
     rw = W - 46 - rx
     b.append(
-        f'<text class="u"{at(0.20)} x="{rx}" y="102" font-family="{MONO}" font-size="11" '
+        f'<text class="u"{at(0.20)} x="{rx}" y="102" font-family="{MONO}" font-size="11.5" '
         f'letter-spacing="1.6" fill="{MUTED}">WHAT I COMMIT</text>'
     )
 
-    words_sorted = sorted((data.get("words") or []), key=lambda kv: -kv[1])
-    word_cols = (INK, BLUE, GREEN, MUSTARD)
+    words_sorted = _clean_words(data.get("words") or [])
+    word_cols = (INK, BLUE, GREEN, MUSTARD_INK)
     placed = []
     if words_sorted:
         mx = words_sorted[0][1] or 1
@@ -999,29 +1053,24 @@ def rhythm_card(data):
                     break
             placed.append((w, fs, cur_x, cur_y, word_cols[len(placed) % len(word_cols)], wpx))
             cur_x += wpx + 16
-        step_w = min(0.13, 1.00 / max(1, len(placed) - 1))
+        step_w = min(0.10, 0.70 / max(1, len(placed) - 1))
         for idx, (w, fs, wx, wy, wcol, wpx) in enumerate(placed):
-            b.append(
-                f'<text class="stand"{at(1.10 + idx * step_w)} x="{wx:.1f}" y="{wy}" '
+            txt = (
+                f'<text class="stand"{at(0.55 + idx * step_w)} x="{wx:.1f}" y="{wy}" '
                 f'font-family="{SERIF}" font-size="{fs}" fill="{wcol}">{escape(w)}</text>'
             )
-            if idx < 5:
-                b.append(
-                    f'<path class="underline"{at(3.20 + idx * 2.0)} '
-                    f'd="M{wx:.1f},{wy + 4}L{wx + wpx:.1f},{wy + 4}" '
-                    f'fill="none" stroke="{wcol}" stroke-width="1.5" pathLength="1"/>'
-                )
+            b.append(f'<g class="word-idle"{at(1.80 + idx * 0.42)}>{txt}</g>')
     else:
         b.append(
-            f'<text class="stand"{at(1.10)} x="{rx}" y="182" font-family="{SERIF}" '
+            f'<text class="stand"{at(0.55)} x="{rx}" y="182" font-family="{SERIF}" '
             f'font-size="30" fill="{MUTED}">No commits yet this month</text>'
         )
 
     cap = "Most used words in this month's commit messages, bigger = more often"
-    for j, ln in enumerate(wrap(cap, 44)):
+    for j, ln in enumerate(wrap(cap, 40)):
         b.append(
-            f'<text class="i"{at(2.10)} x="{rx}" y="{282 + j * 17}" font-family="{SANS}" '
-            f'font-size="12.5" fill="{MUTED}">{escape(ln)}</text>'
+            f'<text class="i"{at(1.15)} x="{rx}" y="{282 + j * 18}" font-family="{SANS}" '
+            f'font-size="13.5" fill="{MUTED}">{escape(ln)}</text>'
         )
 
     label = f"How the week sounds. {insight_txt}."
@@ -1128,20 +1177,23 @@ def readme_block(data):
                 f'<img src="{card_url(src)}" width="100%" alt="{escape(alt)}" /></picture>')
     days = data.get("days") or []
     year = days[-1]["date"][:4] if days else str(datetime.date.today().year)
-    total = (data.get("stats") or {}).get("total", 0)
+    stats = data.get("stats") or {}
+    total = stats.get("total", 0)
+    streak = stats.get("current_streak", 0)
+    footer_html = " &nbsp;·&nbsp; ".join(
+        f'<a href="{u}"><code>{escape(t)} ↗</code></a>'
+        for t, u in FOOTER_LINKS
+    )
     lines = [
         "<!-- cards:start (generated by scripts/render_cards.py; edit the script, not this block) -->",
         '<div align="center">',
-        f'<a href="{LINK_URL}">{img("cover.svg", f"{FIRST} {LAST}, {TAGLINE}")}</a><br>',
+        f'<a href="{LINK_URL}">{img("cover.svg", f"{FIRST} {LAST}, {TAGLINE}. {EYEBROW}. IEEE ISWTA 2026 (LogTransAD), UAV detection, {total:,} contributions, {streak}-day streak.")}</a><br>',
         img("orbit.svg", f"{total:,} contributions in {year}, one square per day") + "<br>",
-        img("climb.svg", "Contributions month by month and this month day by day") + "<br>",
+        img("climb.svg", f"Contributions month by month in {year} and this month day by day") + "<br>",
         img("rhythm.svg", "When I commit, by weekday and hour, and the words I use most"),
         "</div>",
         "",
-        '<p align="center">',
-        "".join(f'<a href="{u}"><img src="{card_url(f"link-{t}.svg")}" height="28" alt="{t}" /></a>'
-                for t, u in FOOTER_LINKS),
-        "</p>",
+        f'<p align="center">{footer_html}</p>',
         "<!-- cards:end -->",
     ]
     block = "\n".join(lines)
@@ -1168,10 +1220,6 @@ def main():
         write(f"orbit{sfx}.svg", orbit_card(data))
         write(f"climb{sfx}.svg", climb_card(data))
         write(f"rhythm{sfx}.svg", rhythm_card(data))
-    # footer links have a transparent background, so one version serves both themes
-    use_theme("light")
-    for i, (t, _) in enumerate(FOOTER_LINKS):
-        write(f"link-{t}.svg", link_svg(t, i == len(FOOTER_LINKS) - 1))
     readme_block(data)
 
 
