@@ -902,8 +902,10 @@ def climb_card(data):
     col0_w = max((r[4] for r in leg_rows[0::2]), default=0)
     col1_w = max((r[4] for r in leg_rows[1::2]), default=0)
     ncols = 2 if col0_w + col1_w <= rw + 4 else 1
+    grid_w = (col0_w + col1_w if ncols == 2 else col0_w) - 16  # item_w carries 16px of trailing space
+    leg_x = rx + max(0.0, (rw - grid_w) / 2)  # centred under the daily chart, like the year stats on the left
     for k, (field, main_txt, comp_txt, comp_col, item_w) in enumerate(leg_rows):
-        cur_lx = float(rx) + (col0_w if ncols == 2 and k % 2 else 0)
+        cur_lx = leg_x + (col0_w if ncols == 2 and k % 2 else 0)
         cur_ly = float(base + 38) + (k // ncols) * 18
         stroke = f' stroke="{MUTED}" stroke-width="0.8"' if field == "other" else ""
         leg_items.append(
