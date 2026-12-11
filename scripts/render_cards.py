@@ -216,9 +216,11 @@ def cover(data):
     dark = THEME == "dark"
     surface = EMPTY if dark else "#ffffff"
     surf_stroke = f' stroke="{GREY_BAR}" stroke-width="1"' if dark else ""
-    on_dark_accent = PAPER if dark else "#ffffff"
-    grid_col = PAPER if dark else "#ffffff"
-    dark_ink = PAPER if dark else INK  # text on mustard / in the drone box
+    # The three collage tiles are stickers: same light-palette colours in both themes,
+    # so their text never flips between white and dark.
+    tile = THEMES["light"]
+    on_dark_accent = grid_col = "#ffffff"
+    dark_ink = tile["INK"]
     sh_col, sh_op = "#000000", ("0.32" if dark else "0.09")
 
     days = data.get("days") or []
@@ -268,9 +270,9 @@ def cover(data):
         return f'<rect width="{w_px:.1f}" height="{h_px}" rx="{r}" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>{inner}'
 
     rw, rh = 164, 98
-    drone_box_fill = f' fill="{dark_ink}" fill-opacity="0.22"' if dark else ' fill="none"'
+    drone_box_fill = ' fill="none"'
     research_svg = (
-        f'<rect width="{rw}" height="{rh}" rx="8" fill="{BLUE}" filter="url(#cov-sh)"/>'
+        f'<rect width="{rw}" height="{rh}" rx="8" fill="{tile['ACCENT']}" filter="url(#cov-sh)"/>'
         f'<rect width="{rw}" height="{rh}" rx="8" fill="url(#cov-gr)"/>'
         f'<g transform="translate(113 35)" stroke="{on_dark_accent}" stroke-width="2" fill="none">'
         f'<line x1="-20" y1="-10" x2="20" y2="10"/><line x1="20" y1="-10" x2="-20" y2="10"/>'
@@ -279,8 +281,8 @@ def cover(data):
         f'<ellipse cx="-21" cy="11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="11" rx="9.5" ry="2.5"/>'
         f'</g>'
         f'<g class="beat">'
-        f'<rect x="84" y="16" width="58" height="39"{drone_box_fill} stroke="{MUSTARD}" stroke-width="1.8"/>'
-        f'<rect x="84" y="4" width="58" height="12" fill="{MUSTARD}"/>'
+        f'<rect x="84" y="16" width="58" height="39"{drone_box_fill} stroke="{tile['MUSTARD']}" stroke-width="1.8"/>'
+        f'<rect x="84" y="4" width="58" height="12" fill="{tile['MUSTARD']}"/>'
         f'<text x="87" y="12.5" font-family="{MONO}" font-size="8.5" fill="{dark_ink}">drone 0.98</text>'
         f'</g>'
         f'<text x="12" y="65" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.92">{escape(res[1])}</text>'
@@ -289,7 +291,7 @@ def cover(data):
 
     pw, ph = 124, 92
     paper_svg = (
-        f'<rect width="{pw}" height="{ph}" rx="8" fill="{MUSTARD}" filter="url(#cov-sh)"/>'
+        f'<rect width="{pw}" height="{ph}" rx="8" fill="{tile['MUSTARD']}" filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{dark_ink}" opacity="0.88">{escape(pap[1])}</text>'
         f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="{dark_ink}">{escape(pap[3])}</text>'
         f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="{dark_ink}"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
@@ -297,7 +299,7 @@ def cover(data):
 
     bw, bh = 112, 86
     build_svg = (
-        f'<rect width="{bw}" height="{bh}" rx="8" fill="{GREEN}" filter="url(#cov-sh)"/>'
+        f'<rect width="{bw}" height="{bh}" rx="8" fill="{tile['GREEN']}" filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.95">{escape(bld[1])}</text>'
         f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(str(data.get("systems") or bld[3]))}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
         f'<text x="11" y="72" font-family="{SANS}" font-size="11" fill="{on_dark_accent}" opacity="0.95">shipped</text>'
