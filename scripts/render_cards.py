@@ -301,7 +301,8 @@ def cover(data):
         f'<rect width="{pw}" height="{ph}" rx="8" fill="{tile['MUSTARD']}"{surf_stroke} filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{dark_ink}" opacity="0.88">{escape(pap[1])}</text>'
         f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="{dark_ink}">{escape(pap[3])}</text>'
-        f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="{dark_ink}"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
+        # blue is the only main colour readable on mustard (3.1:1), so the year is large text (24px)
+        f'<text x="11" y="78" font-family="{SERIF}" font-size="18" fill="{dark_ink}"><tspan font-style="italic" font-size="24" fill="{tile['BLUE']}">{escape(pap[4])}</tspan> · IEEE</text>'
     )
 
     bw, bh = 112, 86
