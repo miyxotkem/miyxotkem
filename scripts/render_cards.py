@@ -42,9 +42,10 @@ TILES = [  # (file, label, colour key, big text, italic word, blurb)
 ]
 FOOTER_LINKS = [("portfolio", "https://thinhphatho.pages.dev/"),
                 ("resume", "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"),
+                ("uit projects", "https://github.com/miyxotkem-uit"),
+                ("mods", "https://github.com/miyxotkem-mods"),
                 ("email", "mailto:hothinhphat06@gmail.com"),
-                ("facebook", "https://www.facebook.com/miyxotkem.ne"),
-                ("instagram", "https://www.instagram.com/fettuccinecarbonaraghhh")]
+                ("uit email", "mailto:24521293@gm.uit.edu.vn")]
 
 # ---- tokens -----------------------------------------------------------------
 # Two palettes. Every card is drawn once per theme (name.svg, name-dark.svg) and
