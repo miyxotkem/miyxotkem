@@ -60,7 +60,7 @@ THEMES = {
         MUSTARD_INK="#8a6312", # WCAG AA (>=4.5:1) mustard for text on warm paper
         GREEN="#3f6b32",       # WCAG AA (>=4.5:1) with white text & on warm paper
         BLUE="#2c5d8a",
-        LEVELS=["#e7e2d6", "#e3c98d", "#d9a63a", "#3f6b32", "#2c5d8a"],
+        LEVELS=["#e7e2d6", "#d9a63a", "#b85435", "#3f6b32", "#2c5d8a"],  # empty, MUSTARD, ACCENT, GREEN, BLUE
         ACCENT="#b85435",      # WCAG AA (>=4.5:1) on white
         GREY_BAR="#cdc6b8",
     ),
@@ -73,7 +73,7 @@ THEMES = {
         MUSTARD_INK="#e4b54b",
         GREEN="#7db268",
         BLUE="#6ea4d6",
-        LEVELS=["#2c2a26", "#7a6639", "#e4b54b", "#7db268", "#6ea4d6"],
+        LEVELS=["#2c2a26", "#e4b54b", "#e0896b", "#7db268", "#6ea4d6"],  # empty, MUSTARD, ACCENT, GREEN, BLUE
         ACCENT="#e0896b",
         GREY_BAR="#4a463f",
     ),
@@ -250,9 +250,10 @@ def cover(data):
         # 1. Top monogram & corner labels (no splash delay: immediate content)
         f'<g transform="translate({W/2:.0f} 22)"><g class="u"{at(0.05)}>'
         f'<text x="0" y="22" text-anchor="middle" font-family="{SERIF}" font-size="28" fill="{INK}">P</text>'
-        f'<rect x="-18.5" y="28" width="9" height="9" fill="{MUSTARD}"/>'
-        f'<rect x="-4.5" y="28" width="9" height="9" fill="{GREEN}"/>'
-        f'<rect x="9.5" y="28" width="9" height="9" fill="{BLUE}"/>'
+        f'<rect x="-25.5" y="28" width="9" height="9" fill="{MUSTARD}"/>'
+        f'<rect x="-11.5" y="28" width="9" height="9" fill="{ACCENT}"/>'
+        f'<rect x="2.5" y="28" width="9" height="9" fill="{GREEN}"/>'
+        f'<rect x="16.5" y="28" width="9" height="9" fill="{BLUE}"/>'
         f'</g></g>',
         f'<text class="u"{at(0.85)} x="34" y="42" font-family="{SANS}" font-size="14" fill="{MUTED}">{escape(EYEBROW)}</text>',
         f'<text class="u"{at(0.85)} x="{W-34}" y="42" text-anchor="end" font-family="{SANS}" font-size="14" fill="{MUTED}">HCMC · {escape(year)}</text>',
@@ -303,9 +304,10 @@ def cover(data):
         return w_px, 62, body
 
     cw, ch, contrib_svg = chip(
-        f'<text x="12" y="34" font-family="{SERIF}" font-style="italic" font-size="26" fill="{INK}">{total_str}</text>',
+        f'<text x="12" y="34" font-family="{SERIF}" font-size="25" fill="{INK}">'
+        f'{escape(year)} <tspan font-style="italic" fill="{GREEN}">{total_str}</tspan></text>',
         "CONTRIBUTIONS",
-        min_w=max(118, len(total_str) * 14 + 30),
+        min_w=max(118, round((len(year) + 1 + len(total_str)) * 12 + 28)),
     )
 
     month_totals = {}
@@ -328,13 +330,13 @@ def cover(data):
 
     part_text = f"mostly {part}"
     part_w = max(116, len(part_text) * 6.0 + 28)
-    part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{escape(part_text)}</text>')
+    part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">mostly <tspan fill="{BLUE}">{escape(part)}</tspan></text>')
 
     streak_w = max(116, len(f"{streak}-day streak") * 6.4 + 28)
     streak_svg = pill(
         streak_w,
         f'<text x="{streak_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">'
-        f'<tspan font-family="{SERIF}" font-style="italic" font-size="16">{streak}</tspan>-day streak</text>',
+        f'<tspan font-family="{SERIF}" font-style="italic" font-size="16" fill="{ACCENT}">{streak}</tspan>-day streak</text>',
     )
 
     pieces = [
@@ -349,16 +351,17 @@ def cover(data):
         pieces.append(busiest_chip)
     if langs:
         lang_text = " · ".join(langs)
+        lang_svg_txt = f' <tspan fill="{ACCENT}">·</tspan> '.join(escape(l) for l in langs)
         lang_w = max(130, len(lang_text) * 6.2 + 32)
-        lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{escape(lang_text)}</text>')
+        lang_svg = pill(lang_w, f'<text x="{lang_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{lang_svg_txt}</text>')
         pieces.append((lang_w * 32, (W - lang_w) / 2, 526, lang_svg, False))
 
     squares = [
         (26, 17, 814, 388, GREEN),
         (24, 16, 46, 114, MUSTARD),
-        (22, 14, 650, 544, MUSTARD),
+        (22, 14, 650, 544, ACCENT),
         (18, 13, 794, 174, BLUE),
-        (18, 13, 128, 384, INK),
+        (18, 13, 128, 384, ACCENT),
         (16, 11, 208, 546, GREEN),
         (16, 10, 34, 344, BLUE),
     ]
@@ -619,6 +622,7 @@ def climb_card(data):
     cum = 0
     pts = []
     month_bars = []
+    best_i = mcounts.index(max_m) if any(mcounts) else -1
     for i, c in enumerate(mcounts):
         bx = lx + i * slot + bx_off
         if c == 0:
@@ -628,7 +632,7 @@ def climb_card(data):
             )
         else:
             bh = max(4.0, c / max_m * (chart_h - 28))
-            fill = BLUE if i == ref.month - 1 else MUSTARD
+            fill = BLUE if i == ref.month - 1 else ACCENT if i == best_i else MUSTARD
             op = "" if i == ref.month - 1 else ' fill-opacity="0.88"'
             month_bars.append(
                 f'<rect class="b"{at(0.55 + i * 0.07)} x="{bx:.1f}" y="{base - bh:.1f}" '
@@ -1019,7 +1023,7 @@ def rhythm_card(data):
     )
 
     words_sorted = _clean_words(data.get("words") or [])
-    word_cols = (INK, BLUE, GREEN, MUSTARD_INK)
+    word_cols = (INK, BLUE, ACCENT, GREEN, MUSTARD_INK)
     placed = []
     if words_sorted:
         mx = words_sorted[0][1] or 1
