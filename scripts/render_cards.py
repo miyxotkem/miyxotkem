@@ -215,7 +215,7 @@ def cover(data):
     card_h = COVER_H
     dark = THEME == "dark"
     surface = EMPTY if dark else "#ffffff"
-    surf_stroke = f' stroke="{GREY_BAR}" stroke-width="1"' if dark else ""
+    surf_stroke = f' stroke="{GREY_BAR}" stroke-width="1"'  # every collage box, both themes
     # The three collage tiles are stickers: same light-palette colours in both themes,
     # so their text never flips between white and dark.
     tile = THEMES["light"]
@@ -269,29 +269,17 @@ def cover(data):
     def pill(w_px, inner, r=16, h_px=32):
         return f'<rect width="{w_px:.1f}" height="{h_px}" rx="{r}" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>{inner}'
 
-    rw, rh = 164, 98
-    drone_box_fill = ' fill="none"'
+    rw, rh = 164, 86
     research_svg = (
-        f'<rect width="{rw}" height="{rh}" rx="8" fill="{tile['ACCENT']}" filter="url(#cov-sh)"/>'
+        f'<rect width="{rw}" height="{rh}" rx="8" fill="{tile['ACCENT']}"{surf_stroke} filter="url(#cov-sh)"/>'
         f'<rect width="{rw}" height="{rh}" rx="8" fill="url(#cov-gr)"/>'
-        f'<g transform="translate(113 35)" stroke="{on_dark_accent}" stroke-width="2" fill="none">'
-        f'<line x1="-20" y1="-10" x2="20" y2="10"/><line x1="20" y1="-10" x2="-20" y2="10"/>'
-        f'<rect x="-7.5" y="-5" width="15" height="10" rx="2.5" fill="{on_dark_accent}"/>'
-        f'<ellipse cx="-21" cy="-11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="-11" rx="9.5" ry="2.5"/>'
-        f'<ellipse cx="-21" cy="11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="11" rx="9.5" ry="2.5"/>'
-        f'</g>'
-        f'<g class="beat">'
-        f'<rect x="84" y="16" width="58" height="39"{drone_box_fill} stroke="{tile['MUSTARD']}" stroke-width="1.8"/>'
-        f'<rect x="84" y="4" width="58" height="12" fill="{tile['MUSTARD']}"/>'
-        f'<text x="87" y="12.5" font-family="{MONO}" font-size="8.5" fill="{dark_ink}">drone 0.98</text>'
-        f'</g>'
-        f'<text x="12" y="65" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.92">{escape(res[1])}</text>'
-        f'<text x="12" y="87" font-family="{SERIF}" font-size="22" fill="{on_dark_accent}">{escape(res[3])} {escape(res[4])}</text>'
+        f'<text x="12" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.92">{escape(res[1])}</text>'
+        f'<text x="12" y="62" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(res[3])}</tspan> <tspan font-size="20">{escape(res[4])}</tspan></text>'
     )
 
     pw, ph = 124, 92
     paper_svg = (
-        f'<rect width="{pw}" height="{ph}" rx="8" fill="{tile['MUSTARD']}" filter="url(#cov-sh)"/>'
+        f'<rect width="{pw}" height="{ph}" rx="8" fill="{tile['MUSTARD']}"{surf_stroke} filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{dark_ink}" opacity="0.88">{escape(pap[1])}</text>'
         f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="{dark_ink}">{escape(pap[3])}</text>'
         f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="{dark_ink}"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
@@ -299,7 +287,7 @@ def cover(data):
 
     bw, bh = 112, 86
     build_svg = (
-        f'<rect width="{bw}" height="{bh}" rx="8" fill="{tile['GREEN']}" filter="url(#cov-sh)"/>'
+        f'<rect width="{bw}" height="{bh}" rx="8" fill="{tile['GREEN']}"{surf_stroke} filter="url(#cov-sh)"/>'
         f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.95">{escape(bld[1])}</text>'
         f'<text x="11" y="53" font-family="{SERIF}" font-size="31" fill="{on_dark_accent}"><tspan font-style="italic">{escape(str(data.get("systems") or bld[3]))}</tspan> <tspan font-size="20">{escape(bld[4])}</tspan></text>'
         f'<text x="11" y="72" font-family="{SANS}" font-size="11" fill="{on_dark_accent}" opacity="0.95">shipped</text>'
@@ -342,11 +330,11 @@ def cover(data):
     part_w = max(116, len(part_text) * 6.0 + 28)
     part_svg = pill(part_w, f'<text x="{part_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">{escape(part_text)}</text>')
 
-    streak_w = max(116, len(f"{streak}-day streak") * 6.4 + 42)
+    streak_w = max(116, len(f"{streak}-day streak") * 6.4 + 28)
     streak_svg = pill(
         streak_w,
         f'<text x="{streak_w/2:.1f}" y="20" text-anchor="middle" font-family="{SANS}" font-size="12.5" fill="{INK}">'
-        f'⚡ <tspan font-family="{SERIF}" font-style="italic" font-size="16">{streak}</tspan>-day streak</text>',
+        f'<tspan font-family="{SERIF}" font-style="italic" font-size="16">{streak}</tspan>-day streak</text>',
     )
 
     pieces = [
