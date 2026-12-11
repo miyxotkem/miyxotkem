@@ -60,11 +60,9 @@ THEMES = {
         MUSTARD_INK="#8a6312", # WCAG AA (>=4.5:1) mustard for text on warm paper
         GREEN="#3f6b32",       # WCAG AA (>=4.5:1) with white text & on warm paper
         BLUE="#2c5d8a",
-        HILITE="#e3c04b",
         LEVELS=["#e7e2d6", "#e3c98d", "#d9a63a", "#3f6b32", "#2c5d8a"],
         ACCENT="#b85435",      # WCAG AA (>=4.5:1) on white
         GREY_BAR="#cdc6b8",
-        ISSUES_BAR="#1a1916",
     ),
     "dark": dict(
         PAPER="#1c1b19",       # warm charcoal, a step above GitHub's dark page
@@ -75,11 +73,9 @@ THEMES = {
         MUSTARD_INK="#e4b54b",
         GREEN="#7db268",
         BLUE="#6ea4d6",
-        HILITE="#edd064",
         LEVELS=["#2c2a26", "#7a6639", "#e4b54b", "#7db268", "#6ea4d6"],
         ACCENT="#e0896b",
         GREY_BAR="#4a463f",
-        ISSUES_BAR="#c87d63",  # muted terracotta instead of harsh white
     ),
 }
 THEME = "light"
@@ -218,11 +214,12 @@ def cover(data):
     h = COVER_H + GAP
     card_h = COVER_H
     dark = THEME == "dark"
-    surface = "#282622" if dark else "#ffffff"
-    surf_stroke = ' stroke="#3c3933" stroke-width="1"' if dark else ""
-    on_dark_accent = "#1a1916" if dark else "#ffffff"
-    grid_col = "#1a1916" if dark else "#ffffff"
-    sh_col, sh_op = ("#000000", "0.32") if dark else ("#2a2010", "0.09")
+    surface = EMPTY if dark else "#ffffff"
+    surf_stroke = f' stroke="{GREY_BAR}" stroke-width="1"' if dark else ""
+    on_dark_accent = PAPER if dark else "#ffffff"
+    grid_col = PAPER if dark else "#ffffff"
+    dark_ink = PAPER if dark else INK  # text on mustard / in the drone box
+    sh_col, sh_op = "#000000", ("0.32" if dark else "0.09")
 
     days = data.get("days") or []
     year = days[-1]["date"][:4] if days else str(datetime.date.today().year)
@@ -271,7 +268,7 @@ def cover(data):
         return f'<rect width="{w_px:.1f}" height="{h_px}" rx="{r}" fill="{surface}"{surf_stroke} filter="url(#cov-sh)"/>{inner}'
 
     rw, rh = 164, 98
-    drone_box_fill = ' fill="#1a1916" fill-opacity="0.22"' if dark else ' fill="none"'
+    drone_box_fill = f' fill="{dark_ink}" fill-opacity="0.22"' if dark else ' fill="none"'
     research_svg = (
         f'<rect width="{rw}" height="{rh}" rx="8" fill="{BLUE}" filter="url(#cov-sh)"/>'
         f'<rect width="{rw}" height="{rh}" rx="8" fill="url(#cov-gr)"/>'
@@ -282,9 +279,9 @@ def cover(data):
         f'<ellipse cx="-21" cy="11" rx="9.5" ry="2.5"/><ellipse cx="21" cy="11" rx="9.5" ry="2.5"/>'
         f'</g>'
         f'<g class="beat">'
-        f'<rect x="84" y="16" width="58" height="39"{drone_box_fill} stroke="{HILITE}" stroke-width="1.8"/>'
-        f'<rect x="84" y="4" width="58" height="12" fill="{HILITE}"/>'
-        f'<text x="87" y="12.5" font-family="{MONO}" font-size="8.5" fill="#1a1916">drone 0.98</text>'
+        f'<rect x="84" y="16" width="58" height="39"{drone_box_fill} stroke="{MUSTARD}" stroke-width="1.8"/>'
+        f'<rect x="84" y="4" width="58" height="12" fill="{MUSTARD}"/>'
+        f'<text x="87" y="12.5" font-family="{MONO}" font-size="8.5" fill="{dark_ink}">drone 0.98</text>'
         f'</g>'
         f'<text x="12" y="65" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{on_dark_accent}" opacity="0.92">{escape(res[1])}</text>'
         f'<text x="12" y="87" font-family="{SERIF}" font-size="22" fill="{on_dark_accent}">{escape(res[3])} {escape(res[4])}</text>'
@@ -293,9 +290,9 @@ def cover(data):
     pw, ph = 124, 92
     paper_svg = (
         f'<rect width="{pw}" height="{ph}" rx="8" fill="{MUSTARD}" filter="url(#cov-sh)"/>'
-        f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="#1a1916" opacity="0.88">{escape(pap[1])}</text>'
-        f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="#1a1916">{escape(pap[3])}</text>'
-        f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="#1a1916"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
+        f'<text x="11" y="21" font-family="{MONO}" font-size="10" letter-spacing="1.2" fill="{dark_ink}" opacity="0.88">{escape(pap[1])}</text>'
+        f'<text x="11" y="54" font-family="{SERIF}" font-size="29" fill="{dark_ink}">{escape(pap[3])}</text>'
+        f'<text x="11" y="76" font-family="{SERIF}" font-size="18" fill="{dark_ink}"><tspan font-style="italic">{escape(pap[4])}</tspan> · IEEE</text>'
     )
 
     bw, bh = 112, 86
@@ -767,7 +764,7 @@ def climb_card(data):
         "commits": BLUE,
         "pull_requests": GREEN,
         "reviews": MUSTARD,
-        "issues": ISSUES_BAR,
+        "issues": ACCENT,
         "repos": MUTED,
         "other": EMPTY,
     }
