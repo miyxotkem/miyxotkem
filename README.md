@@ -6,5 +6,5 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/rhythm-dark.svg?v=02a947ee" /><img src="./cards/rhythm.svg?v=c7819d2d" width="100%" alt="When I commit, by weekday and hour, and the words I use most" /></picture>
 </div>
 
-<p align="center"><a href="https://thinhphatho.pages.dev/"><code>portfolio ↗</code></a> &nbsp;·&nbsp; <a href="https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"><code>resume ↗</code></a> &nbsp;·&nbsp; <a href="https://github.com/miyxotkem-uit"><code>uit projects ↗</code></a> &nbsp;·&nbsp; <a href="https://github.com/miyxotkem-mods"><code>mods ↗</code></a> &nbsp;·&nbsp; <a href="mailto:hothinhphat06@gmail.com"><code>email ↗</code></a> &nbsp;·&nbsp; <a href="mailto:24521293@gm.uit.edu.vn"><code>uit email ↗</code></a></p>
+<p align="center"><a href="https://thinhphatho.pages.dev/"><code>portfolio ↗</code></a> &nbsp;·&nbsp; <a href="https://github.com/miyxotkem/miyxotkem/blob/HEAD/resume.pdf"><code>resume ↗</code></a> &nbsp;·&nbsp; <a href="https://github.com/miyxotkem-uit"><code>uit projects ↗</code></a> &nbsp;·&nbsp; <a href="https://github.com/miyxotkem-mods"><code>mods ↗</code></a> &nbsp;·&nbsp; <a href="mailto:hothinhphat06@gmail.com"><code>email ↗</code></a> &nbsp;·&nbsp; <a href="mailto:24521293@gm.uit.edu.vn"><code>uit email ↗</code></a></p>
 <!-- cards:end -->

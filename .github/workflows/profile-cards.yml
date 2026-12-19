@@ -6,15 +6,18 @@ name: Refresh profile cards
 # the workflow keeps its own clock: one run refreshes the cards, sleeps until the
 # next :17, refreshes again, and so on for about five hours, then starts its own
 # successor (workflow_dispatch) and exits. The hourly cron stays as a backstop that
-# restarts the chain if it ever breaks. Pushes to main refresh straight away in
-# their own group, so they never wait behind a sleeping run.
+# restarts the chain if it ever breaks. Pushes to the default branch refresh straight
+# away in their own group, so they never wait behind a sleeping run.
+#
+# Each design lives on its own feat/*-profile branch; every refresh targets whichever
+# one is the repo's default branch at that moment.
 
 "on":
   schedule:
     - cron: "17 * * * *"   # backstop; the chain below does the real hourly work
   workflow_dispatch: {}
   push:
-    branches: [main]
+    branches: ["feat/*-profile"]
 
 permissions:
   contents: write
@@ -26,6 +29,7 @@ concurrency:
 
 jobs:
   cards:
+    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
@@ -48,17 +52,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           refresh() {
-            # Start from the latest main each time, so edits pushed meanwhile are kept,
+            # Start from the latest default branch each time, so edits pushed meanwhile are kept,
             # and retry if someone pushed between our fetch and our push.
             for attempt in 1 2 3; do
-              git fetch --quiet origin main
-              git reset --quiet --hard origin/main
+              branch=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch) || { echo "::warning::default branch lookup failed"; return 0; }
+              git fetch --quiet origin "$branch"
+              git reset --quiet --hard "origin/$branch"
               python scripts/fetch_contributions.py || { echo "::warning::fetch failed"; return 0; }
               python scripts/render_cards.py || { echo "::warning::render failed"; return 0; }
               git add -A data cards README.md
               if git diff --cached --quiet; then echo "no changes"; return 0; fi
               git commit --quiet -m "chore: refresh profile cards [skip ci]"
-              if git push --quiet origin HEAD:main; then echo "pushed at $(date -u +%H:%M)"; return 0; fi
+              if git push --quiet origin "HEAD:$branch"; then echo "pushed at $(date -u +%H:%M)"; return 0; fi
               sleep 10
             done
             echo "::warning::push failed three times"
@@ -91,6 +96,6 @@ jobs:
           if [ "$others" -gt 0 ]; then
             echo "another run is already queued; it takes over"
           else
-            gh workflow run profile-cards.yml --ref main
+            gh workflow run profile-cards.yml --ref "$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)"
             echo "started the next run"
           fi
