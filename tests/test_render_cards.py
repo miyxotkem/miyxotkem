@@ -318,6 +318,8 @@ class TestMainAndReadme(unittest.TestCase):
             self.assertRegex(readme, desk_link_re)
             for t, u in render_cards.FOOTER_LINKS:
                 self.assertIn(f'<a href="{u}"><code>{t} ↗</code></a>', readme)
+            self.assertIn("blob/HEAD/resume.pdf", readme)
+            self.assertNotIn("blob/main/resume.pdf", readme)
             self.assertLess(readme.index("./cards/notebook.svg"), readme.index("<code>portfolio ↗</code>"))
 
 

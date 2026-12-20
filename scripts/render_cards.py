@@ -42,7 +42,7 @@ LINK_URL = "https://thinhphatho.pages.dev/"
 TAGLINE = "builds machines that see"
 FOOTER_LINKS = [
     ("portfolio", "https://thinhphatho.pages.dev/"),
-    ("resume", "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"),
+    ("resume", "https://github.com/miyxotkem/miyxotkem/blob/HEAD/resume.pdf"),
     ("uit projects", "https://github.com/miyxotkem-uit"),
     ("mods", "https://github.com/miyxotkem-mods"),
     ("email", "mailto:hothinhphat06@gmail.com"),
