@@ -2,29 +2,24 @@
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes in{from{opacity:0}to{opacity:1}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:none}}
-@keyframes bar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pop{0%{opacity:0;transform:scale(.84)}70%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:none}}
 @keyframes swipe{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(1.6deg)}}
-@keyframes peekbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}
-@keyframes steam{0%{opacity:0;transform:translateY(4px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-3.5px) rotate(1.4deg)}}
 @keyframes bboxpulse{0%,100%{opacity:1}50%{opacity:.48}}
-@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.u{opacity:0;animation:up .65s cubic-bezier(.2,.75,.2,1) both;transform-box:fill-box;transform-origin:center}
-.i{opacity:0;animation:in .7s ease-out both}
-.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.0s cubic-bezier(.35,.0,.2,1) both}
-.pop{opacity:0;animation:pop .55s cubic-bezier(.2,.85,.3,1.12) both;transform-box:fill-box;transform-origin:center}
-.b{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:bar .65s cubic-bezier(.2,.75,.2,1) both}
-.swipe{opacity:0;transform-box:fill-box;transform-origin:left;animation:swipe .6s cubic-bezier(.2,.8,.2,1) both}
-.bob{transform-box:fill-box;transform-origin:center;animation:bob 5.5s ease-in-out infinite}
-.peekbob{transform-box:fill-box;transform-origin:bottom center;animation:peekbob 4.4s ease-in-out infinite}
-.steam{transform-box:fill-box;transform-origin:center;animation:steam 3.2s ease-out infinite}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.8px)}}
+@keyframes glide{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(5px,-3px) rotate(-2deg)}}
+.u{opacity:0;animation:up .6s cubic-bezier(.2,.75,.2,1) both;transform-box:fill-box;transform-origin:center}
+.i{opacity:0;animation:in .65s ease-out both}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .95s cubic-bezier(.35,0,.2,1) both}
+.pop{opacity:0;animation:pop .5s cubic-bezier(.2,.85,.3,1.12) both;transform-box:fill-box;transform-origin:center}
+.swipe{opacity:0;transform-box:fill-box;transform-origin:left;animation:swipe .55s cubic-bezier(.2,.8,.2,1) both}
+.bob{transform-box:fill-box;transform-origin:center;animation:bob 5.6s ease-in-out infinite}
 .bbox{animation:bboxpulse 2.8s ease-in-out infinite}
-.drift{transform-box:fill-box;transform-origin:center;animation:drift 6.2s ease-in-out infinite}
+.drift{transform-box:fill-box;transform-origin:center;animation:drift 6.4s ease-in-out infinite}
+.glide{transform-box:fill-box;transform-origin:center;animation:glide 4.8s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){
-  .u,.i,.draw,.pop,.b,.swipe,.bob,.peekbob,.steam,.bbox,.drift{
+  .u,.i,.draw,.pop,.swipe,.bob,.bbox,.drift,.glide{
     animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important
   }
-  .steam{opacity:.45!important}
 }
-</style><defs><filter id="st-sh" x="-12%" y="-18%" width="124%" height="146%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#2E2924" flood-opacity="0.18"/></filter></defs><rect x="3" y="3" width="191" height="28" rx="4" fill="#FBF6D6" stroke="#2E2924" stroke-opacity="0.24" stroke-width="1.1" stroke-dasharray="3 2.5" filter="url(#st-sh)"/><text x="91.5" y="21.5" text-anchor="middle" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#2E2924">thinhphatho.pages.dev</text><path d="M177.0,20.5 L183.5,14 M178.5,14 L183.5,14 L183.5,19" fill="none" stroke="#9A6D14" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</style><defs><filter id="st-sh" x="-12%" y="-18%" width="124%" height="146%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#2E2924" flood-opacity="0.2"/></filter></defs><g transform="translate(4 4)"><path d="M0.0,0.0 L189.0,0.0 L188.2,6.5 L188.4,13.0 L190.4,19.5 L189.0,26.0 L0.0,26.0 L-1.8,19.5 L0.5,13.0 L1.0,6.5 Z" fill="#FBF6D6" stroke="#2E2924" stroke-opacity="0.18" stroke-width="1" filter="url(#st-sh)"/></g><text x="91.5" y="21.5" text-anchor="middle" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.4" fill="#2E2924">thinhphatho.pages.dev</text><path d="M177.0,20.5 L183.5,14 M178.5,14 L183.5,14 L183.5,19" fill="none" stroke="#946810" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>

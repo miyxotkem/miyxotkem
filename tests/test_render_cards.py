@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 import render_cards  # noqa: E402
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
-ANIM_CLASSES = {"u", "i", "draw", "pop", "b", "swipe", "bob", "peekbob", "steam", "bbox", "drift"}
+ANIM_CLASSES = {"u", "i", "draw", "pop", "swipe", "bob", "bbox", "drift", "glide"}
 
 
 def load_data():
@@ -90,49 +90,52 @@ class TestSections(unittest.TestCase):
     def tearDown(self):
         render_cards.use_theme("light")
 
-    def test_header_light_and_dark(self):
+    def test_intro_light_and_dark(self):
         data = load_data()
-        expected_total = f"{render_cards.year_total(data):,}"
-        streak = str(data["stats"]["current_streak"])
-
-        light = render_cards.header_svg(data)
+        light = render_cards.intro_svg(data)
         assert_safe_svg(self, light)
-        for needle in ("hey, i&#x27;m phat!", "thinh phat ho", "builds machines that see", expected_total, f"{streak}-day streak", "data:image/png;base64,", "#2E2924"):
+        for needle in (
+            "thinh phat ho",
+            "@miyxotkem",
+            "builds machines that see",
+            "LAB PASS · UIT HCMC",
+            "deep learning &amp; reliable systems",
+            "4-bit vlm ensembles",
+            "data:image/png;base64,",
+            "#2E2924",
+        ):
             self.assertIn(needle, light)
 
         render_cards.use_theme("dark")
-        dark = render_cards.header_svg(data)
+        dark = render_cards.intro_svg(data)
         assert_safe_svg(self, dark)
         self.assertIn("#FBF6D6", dark)
         self.assertIn("data:image/png;base64,", dark)
 
-    def test_about_and_tool_stickers(self):
+    def test_toolbox_stickers_include_antigravity(self):
         data = load_data()
         for theme in ("light", "dark"):
             render_cards.use_theme(theme)
-            out = render_cards.about_svg(data)
+            out = render_cards.toolbox_svg(data)
             assert_safe_svg(self, out)
+            self.assertIn("agy-grad", out)
             for needle in (
-                "a little field note",
-                "software engineering student",
-                "ai / computer vision",
-                "late at night",
-                "EST. 2024 · UIT",
+                "Antigravity",
+                "Claude",
                 "Python",
                 "PyTorch",
                 "TypeScript",
                 "JavaScript",
-                "Swift",
                 "C# / .NET",
+                "Swift",
                 "Docker",
                 "PostgreSQL",
                 "Redis",
                 "RabbitMQ",
-                "Claude",
             ):
                 self.assertIn(needle, out)
 
-    def test_projects_scraps(self):
+    def test_projects_dossier(self):
         data = load_data()
         for theme in ("light", "dark"):
             render_cards.use_theme(theme)
@@ -144,29 +147,30 @@ class TestSections(unittest.TestCase):
                 "0.804 F1 · 0.995 recall",
                 "Multi-VLM UAV Auto-Labeling",
                 "drone 0.98",
+                "Qwen3.8-27B",
+                "Gemma-4-31B",
+                "InternVL3.5-30B",
+                "GLM-4.1V",
                 "Slurm HPC",
                 "SmartEdu Backend",
                 "SE361",
                 "YARP",
                 "RabbitMQ",
                 "Redis",
-                "7 services · .NET",
             ):
                 self.assertIn(needle, out)
 
-    def test_footer_contrast_and_peeking_sticker(self):
+    def test_footer_contrast(self):
         data = load_data()
         light = render_cards.footer_svg(data)
         assert_safe_svg(self, light)
-        self.assertIn("thanks for stopping by!", light)
-        self.assertIn("data:image/png;base64,", light)
+        self.assertIn("catch you in the commits!", light)
         self.assertIn('fill="#2E2924"', light)
 
         render_cards.use_theme("dark")
         dark = render_cards.footer_svg(data)
         assert_safe_svg(self, dark)
         self.assertIn('fill="#FBF6D6"', dark)
-        self.assertIn("data:image/png;base64,", dark)
 
     def test_link_stamps(self):
         for lbl, _, skey in render_cards.LINK_STAMPS:
@@ -192,23 +196,22 @@ class TestNotebook(unittest.TestCase):
         streak = data["stats"]["current_streak"]
         active = data["stats"]["active_days"]
         for needle in (
-            "lab log · 2026",
+            "2026 commit elevation",
             total_str,
-            f"{streak}d",
+            f"{streak} days",
             f">{active}<",
-            "MONTH BY MONTH · 2026",
+            "HABIT STAMPS",
+            "24H CIRCADIAN DIAL",
             "best day:",
-            "WHEN I'M USUALLY AWAKE",
-            "6am",
             "noon",
             "6pm",
-            "midnight",
-            "COMMIT SCRATCH NOTES",
+            "12am",
+            "6am",
+            "COMMIT WORD TALLY",
             f"mostly {render_cards.busiest_part(data)}",
         ):
             self.assertIn(needle, out1)
 
-        # Ensure non-ASCII Vietnamese words are excluded from Latin-only bundled fonts
         self.assertNotIn(">ảnh<", out1)
         self.assertNotIn(">nút<", out1)
 
@@ -220,11 +223,9 @@ class TestNotebook(unittest.TestCase):
     def test_notebook_edge_cases(self):
         base = load_data()
 
-        # January (single month)
         jan = {**base, "days": [d for d in base["days"] if d["date"].startswith("2026-01")][:15]}
         assert_safe_svg(self, render_cards.notebook_svg(jan))
 
-        # Leap year
         leap = {
             **base,
             "stats": {**base["stats"], "total": 42, "active_days": 2, "best_day": {"date": "2028-02-29", "count": 40}},
@@ -232,10 +233,9 @@ class TestNotebook(unittest.TestCase):
         }
         leap_svg = render_cards.notebook_svg(leap)
         assert_safe_svg(self, leap_svg)
-        self.assertIn("lab log · 2028", leap_svg)
+        self.assertIn("2028 commit elevation", leap_svg)
         self.assertIn("Feb 29", leap_svg)
 
-        # Zero contributions, negative tz, missing week_hours/words
         zero = {
             "user": "miyxotkem",
             "tz_offset": -5,
@@ -251,7 +251,6 @@ class TestNotebook(unittest.TestCase):
         self.assertIn("no timed contributions yet", zero_svg)
         self.assertIn("no commit words yet", zero_svg)
 
-        # Large numbers
         big = {
             **base,
             "stats": {**base["stats"], "total": 12345, "current_streak": 365, "active_days": 365},
@@ -260,18 +259,18 @@ class TestNotebook(unittest.TestCase):
         big_svg = render_cards.notebook_svg(big)
         assert_safe_svg(self, big_svg)
         self.assertIn("12,345", big_svg)
-        self.assertIn("365d", big_svg)
+        self.assertIn("365 days", big_svg)
 
 
 class TestWireUp(unittest.TestCase):
     def tearDown(self):
         render_cards.use_theme("light")
 
-    def test_main_writes_frameless_spread_and_readme(self):
+    def test_main_writes_spread_and_readme(self):
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = os.path.join(tmp, "cards")
             os.makedirs(out_dir)
-            with open(os.path.join(out_dir, "cover.svg"), "w", encoding="utf-8") as f:
+            with open(os.path.join(out_dir, "header.svg"), "w", encoding="utf-8") as f:
                 f.write("<svg/>")
             readme_path = os.path.join(tmp, "README.md")
             with open(readme_path, "w", encoding="utf-8") as f:
@@ -281,7 +280,7 @@ class TestWireUp(unittest.TestCase):
                  mock.patch.object(render_cards, "README", readme_path):
                 render_cards.main()
 
-            sections = ("header", "about", "projects", "notebook", "footer")
+            sections = ("intro", "toolbox", "projects", "notebook", "footer")
             stamps = [f"stamp-{render_cards.stamp_slug(lbl)}" for lbl, _, _ in render_cards.LINK_STAMPS]
             expected = {f"{name}{sfx}.svg" for name in (*sections, *stamps) for sfx in ("", "-dark")}
             self.assertEqual(set(os.listdir(out_dir)), expected)
@@ -302,9 +301,22 @@ class TestWireUp(unittest.TestCase):
                 self.assertIn(f'<a href="{url}">', readme)
                 self.assertIn(f"./cards/stamp-{slug}.svg", readme)
                 self.assertIn(f"./cards/stamp-{slug}-dark.svg", readme)
-            for old in ("cover.svg", "orbit.svg", "climb.svg", "rhythm.svg"):
+            for old in ("cover.svg", "orbit.svg", "climb.svg", "rhythm.svg", "header.svg", "about.svg"):
                 self.assertNotIn(old, readme)
+            self.assertIn("blob/HEAD/resume.pdf", readme)
+            self.assertNotIn("blob/main/resume.pdf", readme)
             self.assertNotIn("<table", readme)
+
+    def test_workflow_tracks_dynamic_default_branch(self):
+        wf_path = os.path.join(REPO, ".github", "workflows", "profile-cards.yml")
+        with open(wf_path, encoding="utf-8") as f:
+            wf = f.read()
+        self.assertIn("github.ref_name == github.event.repository.default_branch", wf)
+        self.assertIn("--jq .default_branch", wf)
+        self.assertIn('git push --quiet origin "HEAD:$branch"', wf)
+        for hardcoded in ("origin main", "origin/main", "HEAD:main", "--ref main"):
+            self.assertNotIn(hardcoded, wf)
+        self.assertFalse(os.path.exists(os.path.join(REPO, ".github", "workflows", "profile-widgets.yml")))
 
 
 if __name__ == "__main__":
