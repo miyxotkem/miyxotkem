@@ -129,6 +129,8 @@ class TestSections(unittest.TestCase):
                 "Redis",
                 "RabbitMQ",
                 "Claude",
+                "Antigravity",
+                "agy-grad",
             ):
                 self.assertIn(needle, out)
 
@@ -304,7 +306,20 @@ class TestWireUp(unittest.TestCase):
                 self.assertIn(f"./cards/stamp-{slug}-dark.svg", readme)
             for old in ("cover.svg", "orbit.svg", "climb.svg", "rhythm.svg"):
                 self.assertNotIn(old, readme)
+            self.assertIn("blob/HEAD/resume.pdf", readme)
+            self.assertNotIn("blob/main/resume.pdf", readme)
             self.assertNotIn("<table", readme)
+
+    def test_workflow_tracks_dynamic_default_branch(self):
+        wf_path = os.path.join(REPO, ".github", "workflows", "profile-cards.yml")
+        with open(wf_path, encoding="utf-8") as f:
+            wf = f.read()
+        self.assertIn("github.ref_name == github.event.repository.default_branch", wf)
+        self.assertIn("--jq .default_branch", wf)
+        self.assertIn('git push --quiet origin "HEAD:$branch"', wf)
+        for hardcoded in ("origin main", "origin/main", "HEAD:main", "--ref main"):
+            self.assertNotIn(hardcoded, wf)
+        self.assertFalse(os.path.exists(os.path.join(REPO, ".github", "workflows", "profile-widgets.yml")))
 
 
 if __name__ == "__main__":

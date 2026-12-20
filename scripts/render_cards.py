@@ -57,18 +57,19 @@ TOOL_STICKERS = [
         ("swift", "Swift", "#C85A3B"),
         ("dotnet", "C# / .NET", "#5B6F4F"),
     ],
-    # Row 2: infra, data & AI tools
+    # Row 2: AI agents, infra & data
     [
+        ("antigravity", "Antigravity", "#2B7DE9"),
+        ("claude", "Claude", "#C85A3B"),
         ("docker", "Docker", "#2C5D8A"),
         ("postgresql", "PostgreSQL", "#336791"),
         ("redis", "Redis", "#B84D30"),
         ("rabbitmq", "RabbitMQ", "#B86420"),
-        ("claude", "Claude", "#C85A3B"),
     ],
 ]
 LINK_STAMPS = [
     ("thinhphatho.pages.dev", "https://thinhphatho.pages.dev/", "butter"),
-    ("resume.pdf", "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf", "coral"),
+    ("resume.pdf", "https://github.com/miyxotkem/miyxotkem/blob/HEAD/resume.pdf", "coral"),
     ("uit projects", "https://github.com/miyxotkem-uit", "sage"),
     ("mods", "https://github.com/miyxotkem-mods", "blue"),
     ("email", "mailto:hothinhphat06@gmail.com", "paper"),
@@ -463,6 +464,15 @@ def sparkle(cx, cy, r, color, rot=0):
 
 def tool_icon(key):
     """Simple, consistent 16x16 vector emblems for tool stickers (no emoji)."""
+    if key == "antigravity":
+        return (
+            '<g transform="scale(0.1416)">'
+            '<path fill="url(#agy-grad)" d="M89.6992 93.695C94.3659 97.195 101.366 94.8617 94.9492 88.445'
+            'C75.6992 69.7783 79.7825 18.445 55.8659 18.445C31.9492 18.445 36.0325 69.7783 16.7825 88.445'
+            'C9.78251 95.445 17.3658 97.195 22.0325 93.695C40.1159 81.445 38.9492 59.8617 55.8659 59.8617'
+            'C72.7825 59.8617 71.6159 81.445 89.6992 93.695Z"/>'
+            "</g>"
+        )
     if key == "python":
         return (
             '<path d="M8,1.5 C5,1.5 5,3 5,4.5 L5,6 L9.5,6 L9.5,7 L4,7 C2.2,7 1.5,8.2 1.5,10 '
@@ -705,8 +715,16 @@ def about_svg(data):
             )
             cur_x += sw + gap
 
+    agy_grad = (
+        '<linearGradient id="agy-grad" x1="15%" y1="10%" x2="85%" y2="90%">'
+        '<stop offset="0%" stop-color="#34A853"/>'
+        '<stop offset="28%" stop-color="#FBBC04"/>'
+        '<stop offset="52%" stop-color="#EA4335"/>'
+        '<stop offset="82%" stop-color="#2B7DE9"/>'
+        "</linearGradient>"
+    )
     b = [
-        f"<defs>{shadow_defs('abt')}<clipPath id='note-clip'><path d='{paper_path}'/></clipPath></defs>",
+        f"<defs>{shadow_defs('abt')}{agy_grad}<clipPath id='note-clip'><path d='{paper_path}'/></clipPath></defs>",
         # Subtle halftone dots peeking out behind top-right and bottom-left of note
         f'<g class="i"{at(0.06)}>',
         halftone_cluster(812, 110, rings=4, max_r=52),
@@ -731,7 +749,7 @@ def about_svg(data):
         f'<text class="i"{at(0.24)} x="{W / 2}" y="297" text-anchor="middle" font-family="{HAND}" font-size="16" fill="{CANVAS_MUTED}">tools &amp; stack i reach for</text>',
         "".join(sticker_els),
     ]
-    label = "A little field note: Software engineering student at UIT in Ho Chi Minh City, researching AI/computer vision and building backend systems. Tools: Python, PyTorch, TypeScript, JavaScript, Swift, C#/.NET, Docker, PostgreSQL, Redis, RabbitMQ, Claude."
+    label = "A little field note: Software engineering student at UIT in Ho Chi Minh City, researching AI/computer vision and building backend systems. Tools: Python, PyTorch, TypeScript, JavaScript, Swift, C#/.NET, Antigravity, Claude, Docker, PostgreSQL, Redis, RabbitMQ."
     return svg(W, h, "".join(b), ["mansalva", "indie", "mono"], label)
 
 
@@ -1477,7 +1495,7 @@ def readme_block(data):
         pic("header.svg", f"{GREETING} {FULL_NAME}, {TAGLINE}. {ROLE_NOTE}. {total:,} contributions, {streak}-day streak.") + "<br>",
         f'<p align="center">{stamp_html}</p>',
         "<br>",
-        pic("about.svg", "A little field note about Thinh Phat Ho and tools: Python, PyTorch, TypeScript, JavaScript, Swift, C#/.NET, Docker, PostgreSQL, Redis, RabbitMQ, Claude.") + "<br>",
+        pic("about.svg", "A little field note about Thinh Phat Ho and tools: Python, PyTorch, TypeScript, JavaScript, Swift, C#/.NET, Antigravity, Claude, Docker, PostgreSQL, Redis, RabbitMQ.") + "<br>",
         "<br>",
         pic("projects.svg", "Pinned projects: LogTransAD (IEEE ISWTA 2026), Multi-VLM UAV Auto-Labeling on Slurm HPC, and SmartEdu Microservices.") + "<br>",
         "<br>",
