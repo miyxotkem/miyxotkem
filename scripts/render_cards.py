@@ -35,7 +35,7 @@ FIRST, LAST = "Thinh Phat", "Ho"
 EYEBROW = "SOFTWARE ENGINEERING @ UIT"
 TAGLINE = "builds machines that see"
 LINK_URL = "https://thinhphatho.pages.dev/"
-RESUME_URL = "https://github.com/miyxotkem/miyxotkem/blob/main/resume.pdf"
+RESUME_URL = "https://github.com/miyxotkem/miyxotkem/blob/HEAD/resume.pdf"
 EMAIL_URL = "mailto:hothinhphat06@gmail.com"
 
 PILLS = [

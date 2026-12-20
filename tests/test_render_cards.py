@@ -251,6 +251,8 @@ class TestWireUp(unittest.TestCase):
             for old in ("cover.svg", "orbit.svg", "climb.svg", "rhythm.svg"):
                 self.assertNotIn(old, readme)
             self.assertNotIn("shields.io", readme.lower())
+            self.assertIn("blob/HEAD/resume.pdf", readme)
+            self.assertNotIn("blob/main/resume.pdf", readme)
             for label, url in render_cards.FOOTER_LINKS:
                 self.assertIn(f'<a href="{url}"><code>{label} ↗</code></a>', readme)
 
