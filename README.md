@@ -7,7 +7,7 @@
 <br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/projects-dark.svg?v=b3d43721" /><img src="./cards/projects.svg?v=c757ab6b" width="100%" alt="Pinned projects: LogTransAD (IEEE ISWTA 2026), Multi-VLM UAV Auto-Labeling on Slurm HPC, and SmartEdu Microservices." /></picture><br>
 <br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/notebook-dark.svg?v=99af4265" /><img src="./cards/notebook.svg?v=1e77360d" width="100%" alt="The lab notebook 2026: 1,468 contributions, 48-day streak, monthly rhythm, late-night hours, and top commit words." /></picture><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./cards/notebook-dark.svg?v=a3d9550e" /><img src="./cards/notebook.svg?v=eda856d8" width="100%" alt="The lab notebook 2026: 1,468 contributions, 48-day streak, monthly rhythm, late-night hours, and top commit words." /></picture><br>
 <picture><source media="(prefers-color-scheme: dark)" srcset="./cards/footer-dark.svg?v=313b7b66" /><img src="./cards/footer.svg?v=f34126d8" width="100%" alt="Thanks for stopping by! Built with Python, SVG, and too many iced coffees in Ho Chi Minh City." /></picture>
 </div>
 <!-- cards:end -->
